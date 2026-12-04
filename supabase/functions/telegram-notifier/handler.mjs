@@ -1,5 +1,4 @@
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const encoder = new TextEncoder();
 const actions = {
     created: 'New inspection request',
     assigned: 'Inspector assigned',
@@ -11,25 +10,11 @@ function reply(status, result) {
     return Response.json({ result }, { status });
 }
 
-async function matchesSecret(actual, expected) {
-    if (!actual || !expected || expected.length < 32 || actual.length !== expected.length) return false;
-    const [left, right] = await Promise.all([actual, expected].map(value =>
-        crypto.subtle.digest('SHA-256', encoder.encode(value))
-    ));
-    const a = new Uint8Array(left);
-    const b = new Uint8Array(right);
-    let difference = 0;
-    for (let i = 0; i < a.length; i++) difference |= a[i] ^ b[i];
-    return difference === 0;
-}
-
 export function createTelegramHandler({ env, fetcher = fetch }) {
     return async request => {
         if (request.method !== 'POST') return reply(405, 'method_not_allowed');
-        const secret = env('SOURCEJET_WEBHOOK_SECRET');
-        if (!await matchesSecret(request.headers.get('x-sourcejet-webhook-secret'), secret)) {
-            return reply(401, 'unauthorized');
-        }
+        const dispatchToken = request.headers.get('x-sourcejet-dispatch-token');
+        if (!dispatchToken || !UUID.test(dispatchToken)) return reply(401, 'unauthorized');
         const bot = env('TELEGRAM_BOT_TOKEN');
         const chat = env('TELEGRAM_CHAT_ID');
         const database = env('SUPABASE_URL');
@@ -61,7 +46,7 @@ export function createTelegramHandler({ env, fetcher = fetch }) {
 
         let job;
         try {
-            const result = await rpc('sourcejet_claim_notification', { notification_id: notificationId });
+            const result = await rpc('sourcejet_claim_notification', { notification_id: notificationId, dispatch_key: dispatchToken });
             job = result[0];
         } catch {
             return reply(503, 'queue_unavailable');
