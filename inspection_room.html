@@ -11,7 +11,6 @@
     
     <!-- Подключаем jsPDF + SVG/QR генераторы -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     
     <style>
         .ai-gradient-text {
@@ -156,8 +155,6 @@
         </div>
     </header>
 
-    <!-- Скрытый блок для генерации QR кода -->
-    <div id="qrcode" class="hidden"></div>
 
     <!-- Main Workspace -->
     <main class="max-w-7xl mx-auto px-6 py-10 flex-1 w-full grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -431,7 +428,7 @@
         let reportInspectionStatus;
 
         function fillInspectionData(data) {
-            reportInspectionStatus = data.status;
+            reportInspectionStatus = data.status ?? null;
             document.getElementById('inspectionCountryCity').innerText = `${data.country || 'Китай'} • ${data.city || (currentLang === 'ru' ? 'Не указан' : 'Not specified')} • ${data.inspection_type || 'Стандарт'}`;
             document.getElementById('factoryTitle').innerText = data.factory_name || (currentLang === 'ru' ? 'Фабрика' : 'Factory');
             document.getElementById('clientName').innerText = data.client_name || (currentLang === 'ru' ? 'Клиент' : 'Client');
@@ -749,6 +746,10 @@
 
         async function generateEnterprisePDF(btn) {
 
+            if (reportInspectionStatus === undefined) {
+                alert(currentLang === 'ru' ? 'Сначала загрузите заявку.' : 'Load an inspection before downloading its report.');
+                return;
+            }
             const factoryTitle = document.getElementById('factoryTitle').innerText;
             const countryCity = document.getElementById('inspectionCountryCity').innerText;
             const clientName = document.getElementById('clientName').innerText;
@@ -854,56 +855,9 @@
                 doc.setTextColor(isPass ? 22 : 153, isPass ? 101 : 27, isPass ? 52 : 27);
                 doc.text(`VERDICT: ${verdict}`, 20, y + 14);
 
-                const stampX = 155;
-                const stampY = y + 12;
-                
-                doc.setDrawColor(79, 70, 229);
-                doc.setLineWidth(0.8);
-                doc.circle(stampX, stampY, 14, 'S');
-                doc.circle(stampX, stampY, 12, 'S');
-
-                doc.setFontSize(5.5);
-                doc.setTextColor(79, 70, 229);
-                doc.text('SOURCEJET AI', stampX - 9, stampY - 5);
-                doc.setFont('helvetica', 'bold');
-                doc.text('OFFICIAL SEAL', stampX - 10, stampY + 1);
-                doc.setFont('helvetica', 'normal');
-                doc.text('VERIFIED AUDIT', stampX - 10, stampY + 6);
-
-                if (mediaMessages && mediaMessages.length > 0) {
-                    doc.addPage();
-                    
-                    doc.setFillColor(15, 23, 42);
-                    doc.rect(0, 0, 210, 25, 'F');
-                    doc.setTextColor(192, 132, 252);
-                    doc.setFont('helvetica', 'bold');
-                    doc.setFontSize(14);
-                    doc.text('3. FACTORY PHOTO & MEDIA EVIDENCE', 15, 16);
-
-                    let startX = 15;
-                    let startY = 35;
-                    let imgWidth = 85;
-                    let imgHeight = 60;
-                    let col = 0;
-
-                    for (let i = 0; i < mediaMessages.length; i++) {
-                        let currentX = startX + (col * 95);
-                        let currentY = startY + (Math.floor(i / 2) * 70);
-
-                        if (currentY > 230) {
-                            doc.addPage();
-                            currentY = 35;
-                        }
-
-                        doc.setDrawColor(203, 213, 225);
-                        doc.rect(currentX, currentY, imgWidth, imgHeight, 'S');
-                        
-                        doc.setFontSize(7);
-                        doc.setTextColor(100, 116, 139);
-                        doc.text(`Evidence #${i + 1}`, currentX, currentY + imgHeight + 5);
-
-                        col = col === 1 ? 0 : col + 1;
-                    }
+                if (mediaMessages?.length) {
+                    doc.setFontSize(8);
+                    doc.text('Evidence files are available in the inspection workspace.', 20, y + 32);
                 }
 
                 doc.setFontSize(6.5);
@@ -911,13 +865,12 @@
                 doc.text('DISCLAIMER: This report reflects findings at the time and place of inspection only and within the limits of client instructions.', 15, 278);
                 doc.text('SourceJet AI is not liable for transport damages or latent manufacturing defects occurring after field ops intervention.', 15, 282);
                 
-                const cryptoHash = `HASH: ${inspectionId.replaceAll('-', '').toUpperCase().slice(0, 24)}-VERIFIED`;
-                doc.text(`Document Integrity: ${cryptoHash} | Generated via SourceJet Field Ops Terminal.`, 15, 288);
+                doc.text('SourceJet inspection reference: ' + inspectionId, 15, 288);
 
                 doc.save(`SourceJet-Report-${inspectionId.slice(0, 8)}.pdf`);
             } catch (err) {
                 console.error("Enterprise PDF Error:", err);
-                alert(currentLang === 'ru' ? 'Ошибка генерации защищенного PDF.' : 'Error generating secured PDF.');
+                alert(currentLang === 'ru' ? 'Ошибка генерации PDF.' : 'Error generating PDF.');
             } finally {
                 btn.innerHTML = originalText;
                 btn.disabled = false;
