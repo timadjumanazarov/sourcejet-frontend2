@@ -198,16 +198,18 @@
         <p>© 2026 SourceJet AI. Global Sourcing & Trade Network.</p>
     </footer>
 
+    <script src="sourcejet-read.js"></script>
     <script>
         const SUPABASE_URL = 'https://ozpskokidbhqtoeykyzf.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_Zpkfm-iDWB7WuHrAp1jDtQ_1w_QU8s0';
-        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        const supabaseClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-        let currentLang = localStorage.getItem('sourcejet_lang') || 'ru';
+        let currentLang = localStorage.getItem('sourcejet_lang') || 'en';
         let currentShipmentData = null;
 
         function switchLanguage(lang) {
             currentLang = lang;
+            document.documentElement.lang = lang;
             localStorage.setItem('sourcejet_lang', lang);
 
             const btnRu = document.getElementById('btn-ru');
@@ -232,7 +234,11 @@
             }
         }
 
+        let shipmentRequest = 0;
+
         async function searchShipment(code) {
+            const request = ++shipmentRequest;
+            currentShipmentData = null;
             const container = document.getElementById('shipmentResult');
             const btn = document.getElementById('searchBtn');
 
@@ -240,15 +246,21 @@
             container.classList.remove('hidden');
             container.innerHTML = `<div class="glass-panel p-8 text-center text-slate-400 font-mono rounded-3xl">${currentLang === 'ru' ? 'Загрузка данных из реестра Supabase...' : 'Fetching cargo data from Supabase...'}</div>`;
 
-            const { data, error } = await supabaseClient
+            const { data, error } = await window.sourceJetRead(signal => supabaseClient
                 .from('shipments')
                 .select('*')
                 .ilike('tracking_number', code.trim())
-                .single();
+                .maybeSingle()
+                .abortSignal(signal)).catch(error => ({ error }));
+            if (request !== shipmentRequest) return;
 
             btn.innerText = currentLang === 'ru' ? 'Найти груз' : 'Track Shipment';
 
-            if (error || !data) {
+            if (error) {
+                container.innerHTML = `<div class="glass-panel p-8 text-center text-rose-400 rounded-3xl">${currentLang === 'ru' ? 'Трекер временно недоступен. Попробуйте ещё раз.' : 'Tracking is temporarily unavailable. Try again.'}</div>`;
+                return;
+            }
+            if (!data) {
                 currentShipmentData = null;
                 container.innerHTML = `
                     <div class="glass-panel p-8 rounded-3xl border border-rose-900/50 text-center space-y-3">
