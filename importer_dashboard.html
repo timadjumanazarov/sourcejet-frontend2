@@ -65,8 +65,11 @@
           text-transform: uppercase;
         }
     </style>
+    <style>
+        body[data-sourcejet-private]:not([data-sourcejet-authenticated]) > :not(script):not(#sourcejet-access) { display: none !important; }
+    </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-purple-500 selection:text-white">
+<body data-sourcejet-private class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-purple-500 selection:text-white">
 
     <!-- Header -->
     <header class="border-b border-purple-900/30 bg-slate-900/80 backdrop-blur-xl sticky top-0 z-50">
@@ -227,6 +230,7 @@
     </footer>
 
     <script src="sourcejet-read.js"></script>
+    <script src="sourcejet-auth.js"></script>
     <script>
         let currentLang = localStorage.getItem('sourcejet_lang') || 'en';
         const SUPABASE_URL = 'https://ozpskokidbhqtoeykyzf.supabase.co';
@@ -315,12 +319,12 @@
                         <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                             <div>
                                 <div class="flex items-center gap-2">
-                                    <h3 class="font-black text-lg text-white">${item.factory_name || 'Фабрика'}</h3>
+                                    <h3 class="font-black text-lg text-white">${window.sourceJetEscape(item.factory_name || 'Фабрика')}</h3>
                                     <span class="text-[9px] font-mono ${statusBadgeClass} px-2.5 py-0.5 rounded-full uppercase font-bold">${statusBadgeText}</span>
                                 </div>
-                                <p class="text-xs text-slate-400 mt-0.5">📦 ${item.product_name || 'Товар'} • 📍 ${item.country || 'Китай'}, ${item.city || 'Город'} • 👤 ${item.inspector_name || (currentLang === 'ru' ? 'Ожидает назначения' : 'Unassigned')}</p>
+                                <p class="text-xs text-slate-400 mt-0.5">📦 ${window.sourceJetEscape(item.product_name || 'Товар')} • 📍 ${window.sourceJetEscape(item.country || 'Китай')}, ${window.sourceJetEscape(item.city || 'Город')} • 👤 ${window.sourceJetEscape(item.inspector_name || (currentLang === 'ru' ? 'Ожидает назначения' : 'Unassigned'))}</p>
                             </div>
-                            <a href="importer_room.html?id=${item.id}" class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold px-5 py-2.5 rounded-xl text-xs uppercase tracking-wider transition shadow-lg hover:opacity-90 cursor-pointer">
+                            <a href="importer_room.html?id=${encodeURIComponent(item.id)}" class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold px-5 py-2.5 rounded-xl text-xs uppercase tracking-wider transition shadow-lg hover:opacity-90 cursor-pointer">
                                 ${currentLang === 'ru' ? 'Открыть комнату (Escrow)' : 'Open Escrow Room'} →
                             </a>
                         </div>
@@ -370,7 +374,7 @@
 
             chatBox.innerHTML += `
                 <div class="flex items-start gap-2.5 justify-end">
-                    <div class="bg-purple-900/50 border border-purple-700/50 p-3 rounded-2xl text-slate-100 max-w-xl">${text}</div>
+                    <div class="bg-purple-900/50 border border-purple-700/50 p-3 rounded-2xl text-slate-100 max-w-xl">${window.sourceJetEscape(text)}</div>
                     <div class="w-6 h-6 rounded-lg bg-cyan-600 flex items-center justify-center text-white text-[10px] font-bold shrink-0">${currentLang === 'ru' ? 'Вы' : 'You'}</div>
                 </div>
             `;
@@ -402,7 +406,8 @@
             }, 800);
         }
 
-        window.onload = () => {
+        window.onload = async () => {
+            if (!await window.sourceJetRequireAccess(supabaseClient)) return;
             switchLanguage(currentLang);
             loadImporterInspections();
         };
