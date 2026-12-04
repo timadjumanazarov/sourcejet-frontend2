@@ -1,0 +1,51 @@
+name: SourceJet isolated tests
+
+on:
+  push:
+    branches: [codex/sourcejet-mvp-buyer-flow]
+  pull_request:
+    paths:
+      - 'database/sourcejet-*.sql'
+      - 'supabase/functions/telegram-notifier/**'
+      - 'tests/sourcejet/**'
+      - '.github/workflows/sourcejet-isolated.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: sourcejet_fixture_only
+          POSTGRES_DB: sourcejet_fixture
+        options: >-
+          --health-cmd "pg_isready -U postgres -d sourcejet_fixture"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test notifier authentication and delivery
+        run: node --test tests/sourcejet/telegram-notifier.test.mjs
+      - name: Test buyer, inspector, storage and outbox behavior in PostgreSQL
+        env:
+          DB_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker cp database "$DB_CONTAINER:/database"
+          docker cp tests "$DB_CONTAINER:/tests"
+          docker exec "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d sourcejet_fixture -f /tests/sourcejet/access-and-notifications.sql
+          docker exec "$DB_CONTAINER" psql -X -At -U postgres -d sourcejet_fixture -c "select row_to_json(inspection) from public.inspections as inspection where status = 'completed'" > "${RUNNER_TEMP}/sourcejet-order.json"
+      - name: Export PDF from the completed fixture order
+        env:
+          SOURCEJET_FIXTURE: ${{ runner.temp }}/sourcejet-order.json
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund jspdf@2.5.1
+          node --test tests/sourcejet/inspection-pdf.test.mjs

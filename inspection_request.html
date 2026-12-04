@@ -65,8 +65,11 @@
           text-transform: uppercase;
         }
     </style>
+    <style>
+        body[data-sourcejet-private]:not([data-sourcejet-authenticated]) > :not(script):not(#sourcejet-access) { display: none !important; }
+    </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-purple-500 selection:text-white">
+<body data-sourcejet-private class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-purple-500 selection:text-white">
 
     <!-- Header -->
     <header class="border-b border-purple-900/30 bg-slate-900/80 backdrop-blur-xl sticky top-0 z-50">
@@ -159,11 +162,11 @@
             <!-- Client & Factory info -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="space-y-2">
-                    <label class="text-xs font-bold uppercase tracking-wider text-purple-300" data-ru="Ваше имя / Компания" data-en="Your Name / Company">Ваше имя / Компания</label>
-                    <input type="text" id="client_name" required placeholder="ООО «Трейд Групп»" class="w-full bg-slate-950/90 border border-purple-900/60 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-purple-500">
+                    <label for="client_name" class="text-xs font-bold uppercase tracking-wider text-purple-300" data-ru="Ваше имя / Компания" data-en="Your Name / Company">Ваше имя / Компания</label>
+                    <input type="text" id="client_name" required data-ru-ph="Название компании" data-en-ph="Company name" placeholder="Company name" class="w-full bg-slate-950/90 border border-purple-900/60 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-purple-500">
                 </div>
                 <div class="space-y-2">
-                    <label class="text-xs font-bold uppercase tracking-wider text-purple-300" data-ru="Название фабрики" data-en="Factory Name">Название фабрики</label>
+                    <label for="factory_name" class="text-xs font-bold uppercase tracking-wider text-purple-300" data-ru="Название фабрики" data-en="Factory Name">Название фабрики</label>
                     <input type="text" id="factory_name" required placeholder="Zhejiang Manufacturing Co." class="w-full bg-slate-950/90 border border-purple-900/60 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-purple-500">
                 </div>
             </div>
@@ -171,13 +174,13 @@
             <!-- Country & Smart City Selector -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="space-y-2">
-                    <label class="text-xs font-bold uppercase tracking-wider text-purple-300" data-ru="Страна производства" data-en="Manufacturing Country">Страна производства</label>
+                    <label for="country" class="text-xs font-bold uppercase tracking-wider text-purple-300" data-ru="Страна производства" data-en="Manufacturing Country">Страна производства</label>
                     <select id="country" class="w-full bg-slate-950/90 border border-purple-900/60 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-purple-500">
-                        <option value="China">Китай (China)</option>
+                        <option value="China" data-ru="Китай" data-en="China">China</option>
                     </select>
                 </div>
                 <div class="space-y-2">
-                    <label class="text-xs font-bold uppercase tracking-wider text-purple-300" data-ru="Город / Промышленный хаб" data-en="City / Industrial Hub">Город / Промышленный хаб</label>
+                    <label for="city" class="text-xs font-bold uppercase tracking-wider text-purple-300" data-ru="Город / Промышленный хаб" data-en="City / Industrial Hub">Город / Промышленный хаб</label>
                     <select id="city" class="w-full bg-slate-950/90 border border-purple-900/60 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-purple-500">
                         <!-- Заполняется динамически -->
                     </select>
@@ -187,20 +190,22 @@
             <!-- Address and Date -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="space-y-2">
-                    <label class="text-xs font-bold uppercase tracking-wider text-purple-300" data-ru="Адрес фабрики (на местном/английском)" data-en="Factory Address (Local/English)">Адрес фабрики</label>
-                    <input type="text" id="address_chinese" required placeholder="No. 188 Industry Road, Yiwu" class="w-full bg-slate-950/90 border border-purple-900/60 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-purple-500">
+                    <label for="address_chinese" class="text-xs font-bold uppercase tracking-wider text-purple-300" data-ru="Адрес или ссылка на фабрику (необязательно)" data-en="Factory address or link (optional)">Адрес фабрики</label>
+                    <input type="text" id="address_chinese" placeholder="No. 188 Industry Road, Yiwu" class="w-full bg-slate-950/90 border border-purple-900/60 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-purple-500">
                 </div>
                 <div class="space-y-2">
-                    <label class="text-xs font-bold uppercase tracking-wider text-purple-300" data-ru="Желаемая дата инспекции" data-en="Desired Inspection Date">Желаемая дата инспекции</label>
+                    <label for="scheduled_date" class="text-xs font-bold uppercase tracking-wider text-purple-300" data-ru="Желаемая дата инспекции" data-en="Desired Inspection Date">Желаемая дата инспекции</label>
                     <input type="date" id="scheduled_date" required class="w-full bg-slate-950/90 border border-purple-900/60 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-purple-500">
                 </div>
             </div>
 
             <!-- Inspection Type -->
             <div class="space-y-2">
-                <label class="text-xs font-bold uppercase tracking-wider text-purple-300" data-ru="Тип инспекции" data-en="Inspection Type">Тип инспекции</label>
+                <label for="inspection_type" class="text-xs font-bold uppercase tracking-wider text-purple-300" data-ru="Тип инспекции" data-en="Inspection Type">Тип инспекции</label>
                 <select id="inspection_type" class="w-full bg-slate-950/90 border border-purple-900/60 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-purple-500">
                     <option value="PSI" data-ru="PSI (Финальная проверка перед отгрузкой)" data-en="PSI (Pre-Shipment Inspection)">PSI (Финальная проверка перед отгрузкой)</option>
+                    <option value="Factory Audit" data-ru="Аудит фабрики" data-en="Factory audit">Factory audit</option>
+                    <option value="Sample Testing" data-ru="Проверка образцов" data-en="Sample testing">Sample testing</option>
                     <option value="DUPRO" data-ru="DUPRO (Проверка в процессе производства)" data-en="DUPRO (During Production Inspection)">DUPRO (Проверка в процессе производства)</option>
                     <option value="Loading" data-ru="Loading Supervision (Контроль погрузки в контейнер)" data-en="Container Loading Supervision">Loading Supervision (Контроль погрузки в контейнер)</option>
                 </select>
@@ -208,8 +213,8 @@
 
             <!-- Specific Requirements / Checklist notes -->
             <div class="space-y-2">
-                <label class="text-xs font-bold uppercase tracking-wider text-purple-300" data-ru="Техническое задание и требования к проверке" data-en="Technical Requirements & Notes">ТЗ и особые требования</label>
-                <textarea id="requirements_notes" rows="4" placeholder="Опишите требования к товару, критичные дефекты, параметры упаковки..." class="w-full bg-slate-950/90 border border-purple-900/60 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-purple-500"></textarea>
+                <label for="requirements_notes" class="text-xs font-bold uppercase tracking-wider text-purple-300" data-ru="Техническое задание и требования к проверке" data-en="Technical Requirements & Notes">ТЗ и особые требования</label>
+                <textarea id="requirements_notes" rows="4" data-ru-ph="Опишите товар и требования к проверке" data-en-ph="Describe the product and what should be checked" placeholder="Describe the product and what should be checked" class="w-full bg-slate-950/90 border border-purple-900/60 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-purple-500"></textarea>
             </div>
 
             <!-- Submit Button -->
@@ -217,7 +222,7 @@
                 <span data-ru="Отправить заявку местным инспекторам" data-en="Dispatch Request to Local Inspectors">Отправить заявку местным инспекторам</span>
             </button>
 
-            <div id="formStatus" class="text-center text-xs font-mono"></div>
+            <div id="formStatus" aria-live="polite" class="text-center text-xs font-mono"></div>
         </form>
     </main>
 
@@ -225,12 +230,14 @@
         <p>© 2026 SourceJet AI. Global Sourcing & Logistics Network.</p>
     </footer>
 
+    <script src="sourcejet-read.js"></script>
+    <script src="sourcejet-auth.js"></script>
     <script>
         const SUPABASE_URL = 'https://ozpskokidbhqtoeykyzf.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_Zpkfm-iDWB7WuHrAp1jDtQ_1w_QU8s0';
-        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        const supabaseClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-        let currentLang = localStorage.getItem('sourcejet_lang') || 'ru';
+        let currentLang = localStorage.getItem('sourcejet_lang') || 'en';
 
         const citiesData = {
             China: ['Yiwu', 'Guangzhou', 'Shenzhen', 'Foshan', 'Ningbo', 'Hangzhou', 'Shanghai', 'Qingdao']
@@ -250,6 +257,7 @@
         
         function switchLang(lang) {
             currentLang = lang;
+            document.documentElement.lang = lang;
             localStorage.setItem('sourcejet_lang', lang);
 
             document.getElementById('lang-ru').className = lang === 'ru' ? 'px-2.5 py-1 rounded-lg transition bg-purple-600 text-white font-bold cursor-pointer' : 'px-2.5 py-1 rounded-lg transition text-slate-400 hover:text-white cursor-pointer';
@@ -259,13 +267,18 @@
                 const text = el.getAttribute(`data-${lang}`);
                 if (text) el.innerText = text;
             });
+            document.querySelectorAll('[data-ru-ph]').forEach(el => {
+                el.placeholder = el.getAttribute('data-' + lang + '-ph');
+            });
         }
 
         document.getElementById('inspectionForm').addEventListener('submit', async (e) => {
             e.preventDefault();
+            if (!window.sourceJetUser) return;
             const statusDiv = document.getElementById('formStatus');
             const btn = document.getElementById('submitBtn');
 
+            if (btn.disabled) return;
             btn.disabled = true;
             btn.innerText = currentLang === 'ru' ? 'Отправка в систему...' : 'Dispatching...';
             statusDiv.className = 'text-center text-xs font-mono text-purple-400';
@@ -288,40 +301,32 @@
                 inspection_type: inspectionTypeVal,
                 scheduled_date: document.getElementById('scheduled_date').value,
                 status: 'new',
-                escrow_status: 'held',
-                dispute_deadline: new Date(Date.now() + 48*3600*1000).toISOString(),
+                escrow_status: 'pending',
                 requirements: {
                     notes: notesVal
                 }
             };
 
-            // 1. Сохранение в Supabase
-            const { data, error } = await supabaseClient
-                .from('inspections')
-                .insert([payload])
-                .select();
-
-            if (error) {
-                statusDiv.className = 'text-center text-xs font-mono text-rose-400';
-                statusDiv.innerText = currentLang === 'ru' ? 'Ошибка отправки: ' + error.message : 'Error: ' + error.message;
-                btn.disabled = false;
-                btn.innerText = currentLang === 'ru' ? 'Отправить заявку местным инспекторам' : 'Dispatch Request to Local Inspectors';
+            let response;
+            try {
+                response = await window.sourceJetRead(signal => supabaseClient
+                    .from('inspections')
+                    .insert([payload])
+                    .abortSignal(signal));
+            } catch {
+                statusDiv.className = 'text-center text-xs text-rose-400';
+                statusDiv.textContent = currentLang === 'ru'
+                    ? 'Не получили подтверждение. Проверьте кабинет покупателя перед повторной отправкой.'
+                    : 'No confirmation received. Check the Importer Portal before submitting again.';
+                btn.textContent = currentLang === 'ru' ? 'Ожидает подтверждения' : 'Confirmation unavailable';
                 return;
             }
-
-            // 2. Уведомление в Telegram-бот
-            const botToken = '9251200369:AAEs1Tuxt3smms34wrP30SbFyhy5-Ona9RY';
-            const chatId = '247632305';
-            const tgMessage = `⚡ *НОВАЯ ЗАЯВКА НА ИНСПЕКЦИЮ (SOURCEJET AI)* ⚡\n\n🏭 *Фабрика:* ${factoryVal} (${cityVal})\n📋 *Тип:* ${inspectionTypeVal}\n👤 *Компания:* ${clientNameVal}\n📝 *ТЗ:* ${notesVal || 'Стандарт'}`;
-
-            try {
-                await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ chat_id: chatId, text: tgMessage, parse_mode: 'Markdown' })
-                });
-            } catch (err) {
-                console.error('Telegram error:', err);
+            if (response.error) {
+                statusDiv.className = 'text-center text-xs text-rose-400';
+                statusDiv.textContent = currentLang === 'ru' ? 'Не удалось создать заявку. Попробуйте ещё раз.' : 'Could not create the request. Try again.';
+                btn.disabled = false;
+                btn.textContent = currentLang === 'ru' ? 'Отправить заявку' : 'Submit request';
+                return;
             }
 
             statusDiv.className = 'text-center text-xs font-mono text-emerald-400';
@@ -333,14 +338,15 @@
             }, 1500);
         });
 
-        window.onload = () => {
+        window.onload = async () => {
+            if (!await window.sourceJetRequireAccess(supabaseClient)) return;
             updateCities();
             switchLang(currentLang);
             
             const urlParams = new URLSearchParams(window.location.search);
             const factoryParam = urlParams.get('factory');
-            if (factoryParam) {
-                document.getElementById('factory_name').value = decodeURIComponent(factoryParam);
+            if (factoryParam && factoryParam !== "AI Price Report") {
+                document.getElementById('factory_name').value = factoryParam;
             }
         };
     </script>

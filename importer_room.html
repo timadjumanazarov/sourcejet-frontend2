@@ -10,7 +10,6 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- jsPDF + QR Code генераторы для отчета -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <style>
         .ai-gradient-text {
             background: linear-gradient(135deg, #c084fc 0%, #818cf8 50%, #22d3ee 100%);
@@ -29,8 +28,11 @@
         .sj-brand__name span { background: linear-gradient(135deg, #c084fc 0%, #818cf8 50%, #22d3ee 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
         .sj-brand__tagline { font-size: 7.5px; font-weight: 700; letter-spacing: 0.15em; color: #a855f7; text-transform: uppercase; }
     </style>
+    <style>
+        body[data-sourcejet-private]:not([data-sourcejet-authenticated]) > :not(script):not(#sourcejet-access) { display: none !important; }
+    </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-purple-500 selection:text-white">
+<body data-sourcejet-private class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-purple-500 selection:text-white">
 
     <!-- Header -->
     <header class="border-b border-purple-900/30 bg-slate-900/80 backdrop-blur-xl sticky top-0 z-50">
@@ -55,7 +57,7 @@
 
             <div class="flex items-center gap-4">
                 <!-- Кнопка скачивания PDF-отчета -->
-                <button onclick="generateEnterprisePDF()" class="bg-gradient-to-r from-purple-600 to-cyan-500 hover:opacity-90 text-white font-bold px-4 py-2 rounded-xl text-xs uppercase tracking-wider transition flex items-center gap-2 shadow-lg cursor-pointer">
+                <button onclick="generateEnterprisePDF(this)" class="bg-gradient-to-r from-purple-600 to-cyan-500 hover:opacity-90 text-white font-bold px-4 py-2 rounded-xl text-xs uppercase tracking-wider transition flex items-center gap-2 shadow-lg cursor-pointer">
                     🛡️ <span data-ru="Скачать PDF-отчет" data-en="Download PDF Report">Скачать PDF-отчет</span>
                 </button>
                 <a href="importer_dashboard.html" class="text-xs text-purple-400 hover:text-purple-300 font-bold transition" data-ru="← В кабинет" data-en="← Dashboard">← В кабинет</a>
@@ -67,8 +69,6 @@
         </div>
     </header>
 
-    <!-- Скрытый блок для генерации QR кода в PDF -->
-    <div id="qrcode" class="hidden"></div>
 
     <!-- Main Workspace -->
     <main class="max-w-7xl mx-auto px-6 py-10 flex-1 w-full space-y-8">
@@ -79,7 +79,7 @@
                 <div class="space-y-1">
                     <div class="flex items-center gap-3">
                         <h1 id="factoryTitle" class="text-2xl font-black text-white" data-ru="Загрузка данных..." data-en="Loading data...">Загрузка данных...</h1>
-                        <span id="escrowBadge" class="text-[10px] font-mono bg-amber-950 text-amber-300 border border-amber-800 px-3 py-1 rounded-full uppercase font-bold">HELD IN ESCROW</span>
+                        <span id="escrowBadge" class="text-[10px] font-mono bg-amber-950 text-amber-300 border border-amber-800 px-3 py-1 rounded-full uppercase font-bold">Escrow unavailable</span>
                     </div>
                     <p id="inspectionSub" class="text-xs text-slate-400" data-ru="Партия под защитой AI Escrow смарт-контракта" data-en="Shipment protected by AI Escrow smart contract">Партия под защитой AI Escrow смарт-контракта</p>
                 </div>
@@ -196,32 +196,8 @@
                     </div>
                 </div>
 
-                <!-- Управление Escrow -->
-                <div class="glass-panel p-6 rounded-3xl border border-purple-900/40 space-y-6">
-                    <h3 class="text-sm font-bold uppercase tracking-wider text-purple-300" data-ru="Управление Escrow" data-en="Escrow Management">Управление Escrow</h3>
-
-                    <div class="space-y-3 text-xs">
-                        <div class="flex justify-between">
-                            <span class="text-slate-400" data-ru="Сумма в залоге:" data-en="Held Amount:">Сумма в залоге:</span>
-                            <span class="font-bold text-white">$12,450.00</span>
-                        </div>
-                        <div class="flex justify-between">
-                            <span class="text-slate-400" data-ru="Комиссия сервиса:" data-en="Service Fee:">Комиссия сервиса:</span>
-                            <span class="font-bold text-cyan-400">0% (Beta)</span>
-                        </div>
-                    </div>
-
-                    <div class="space-y-3 pt-2">
-                        <button onclick="releaseEscrow()" id="btnRelease" class="w-full bg-gradient-to-r from-emerald-600 to-teal-500 hover:opacity-90 text-white font-bold py-3.5 rounded-2xl text-xs uppercase tracking-wider transition shadow-lg shadow-emerald-900/30 cursor-pointer" data-ru="Подтвердить и разблокировать ($)" data-en="Release Escrow ($)">
-                            Подтвердить и разблокировать ($)
-                        </button>
-                        
-                        <button onclick="openDispute()" id="btnDispute" class="w-full bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 border border-rose-800/60 font-bold py-3.5 rounded-2xl text-xs uppercase tracking-wider transition cursor-pointer" data-ru="Открыть спор / Арбитраж" data-en="Open Dispute / Arbitration">
-                            Открыть спор / Арбитраж
-                        </button>
-                    </div>
-
-                    <div id="actionStatus" class="text-center text-xs font-mono"></div>
+                <div class="glass-panel p-6 rounded-3xl border border-purple-900/40">
+                    <p class="text-sm text-slate-300" data-ru="Онлайн-оплата и эскроу пока недоступны." data-en="Online payments and escrow are currently unavailable.">Online payments and escrow are currently unavailable.</p>
                 </div>
             </div>
         </div>
@@ -231,15 +207,14 @@
         <p>© 2026 SourceJet AI. Escrow Dispute & Verification System.</p>
     </footer>
 
+    <script src="sourcejet-auth.js"></script>
     <script>
         const SUPABASE_URL = 'https://ozpskokidbhqtoeykyzf.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_Zpkfm-iDWB7WuHrAp1jDtQ_1w_QU8s0';
         const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-        const botToken = '9251200369:AAEs1Tuxt3smms34wrP30SbFyhy5-Ona9RY';
-        const chatId = '247632305';
 
-        let currentLang = localStorage.getItem('sourcejet_lang') || 'ru';
+        let currentLang = localStorage.getItem('sourcejet_lang') || 'en';
         let currentInspectionId = null;
         let disputeDeadline = null;
         let inspectionRecord = null;
@@ -306,17 +281,6 @@
             // Обновление таймлайна
             updateTimeline(data.status, data.escrow_status);
 
-            if (data.escrow_status === 'released') {
-                document.getElementById('escrowBadge').className = 'text-[10px] font-mono bg-emerald-950 text-emerald-400 border border-emerald-800 px-3 py-1 rounded-full uppercase font-bold';
-                document.getElementById('escrowBadge').innerText = 'RELEASED';
-            } else if (data.escrow_status === 'dispute') {
-                document.getElementById('escrowBadge').className = 'text-[10px] font-mono bg-rose-950 text-rose-400 border border-rose-800 px-3 py-1 rounded-full uppercase font-bold';
-                document.getElementById('escrowBadge').innerText = 'DISPUTE ACTIVE';
-            }
-
-            disputeDeadline = new Date(data.dispute_deadline || (Date.now() + 48*3600*1000));
-            startTimer();
-
             loadMessagesAndMedia();
             setupRealtime();
         }
@@ -335,15 +299,18 @@
             }
         }
 
+        let importerSubscription;
+
         function setupRealtime() {
-            supabaseClient
+            if (importerSubscription) return;
+            importerSubscription = supabaseClient
                 .channel(`importer-room-${currentInspectionId}`)
                 .on('postgres_changes', { event: '*', schema: 'public', table: 'inspections', filter: `id=eq.${currentInspectionId}` }, payload => {
-                    console.log('Inspection updated:', payload.new);
+
                     loadRoomData();
                 })
                 .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'inspection_messages', filter: `inspection_id=eq.${currentInspectionId}` }, payload => {
-                    console.log('New message:', payload.new);
+
                     loadMessagesAndMedia();
                 })
                 .subscribe();
@@ -371,31 +338,24 @@
             let mediaHtml = '';
             let mediaCount = 0;
 
-            data.forEach(msg => {
+            for (const msg of data) {
                 const isImporter = msg.sender_role === 'importer';
+                const mediaLink = await window.sourceJetMediaLink(supabaseClient, msg.media_path, currentInspectionId).catch(() => '');
                 chatHtml += `
                     <div class="p-2.5 rounded-xl ${isImporter ? 'bg-purple-950/60 border border-purple-900/40 ml-3' : 'bg-slate-900 border border-slate-800 mr-3'}">
                         <div class="flex justify-between text-[9px] text-slate-400 mb-0.5">
-                            <span class="font-bold text-purple-300">${msg.sender_name || 'Участник'}</span>
+                            <span class="font-bold text-purple-300">${window.sourceJetEscape(msg.sender_name || 'Participant')}</span>
                             <span>${new Date(msg.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
                         </div>
-                        <div class="text-slate-200">${msg.message}</div>
+                        <div class="text-slate-200">${window.sourceJetEscape(msg.message)}</div>
                     </div>
                 `;
-
-                // Извлечение картинок для галереи
-                if (msg.message && msg.message.includes('<img src="')) {
-                    const srcMatch = msg.message.match(/src="([^"]+)"/);
-                    if (srcMatch && srcMatch[1]) {
-                        mediaCount++;
-                        mediaHtml += `
-                            <a href="${srcMatch[1]}" target="_blank" class="block rounded-xl overflow-hidden border border-purple-900/40 bg-slate-950 hover:opacity-80 transition">
-                                <img src="${srcMatch[1]}" class="w-full h-24 object-cover">
-                            </a>
-                        `;
-                    }
+                if (mediaLink) {
+                    mediaCount++;
+                    mediaHtml += `<a href="${window.sourceJetEscape(mediaLink)}" target="_blank" rel="noopener noreferrer"
+                        class="block rounded-xl border border-purple-900/40 p-3 text-xs text-cyan-300 underline">${window.sourceJetEscape(msg.message || 'Attachment')}</a>`;
                 }
-            });
+            }
 
             chatContainer.innerHTML = chatHtml;
             chatContainer.scrollTop = chatContainer.scrollHeight;
@@ -412,7 +372,7 @@
             const text = input.value.trim();
             if (!text) return;
 
-            await supabaseClient
+            const { error } = await supabaseClient
                 .from('inspection_messages')
                 .insert([{
                     inspection_id: currentInspectionId,
@@ -421,81 +381,19 @@
                     message: text
                 }]);
 
+            if (error) {
+                alert(currentLang === 'ru' ? 'Не удалось отправить сообщение.' : 'Could not send the message.');
+                return;
+            }
             input.value = '';
         }
 
-        async function releaseEscrow() {
-            if (!confirm(currentLang === 'ru' ? 'Подтвердить получение партии и разблокировать средства фабрике?' : 'Confirm receipt and release funds to factory?')) return;
+        async function generateEnterprisePDF(btn) {
 
-            const { error } = await supabaseClient
-                .from('inspections')
-                .update({ escrow_status: 'released', status: 'completed' })
-                .eq('id', currentInspectionId);
-
-            if (!error) {
-                // Отправка Telegram уведомления
-                try {
-                    await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            chat_id: chatId,
-                            text: `✅ *ESCROW СРЕДСТВА РАЗБЛОКИРОВАНЫ*\n\n🏭 Фабрика: ${inspectionRecord?.factory_name}\n👤 Импортер подтвердил качество партии. Средства переведены поставщику.`,
-                            parse_mode: 'Markdown'
-                        })
-                    });
-                } catch(e) { console.error(e); }
-
-                alert(currentLang === 'ru' ? '✓ Средства успешно разблокированы!' : '✓ Funds released successfully!');
-                location.reload();
+            if (!inspectionRecord) {
+                alert(currentLang === 'ru' ? 'Сначала загрузите заявку.' : 'Load an inspection before downloading its report.');
+                return;
             }
-        }
-
-        async function openDispute() {
-            if (!confirm(currentLang === 'ru' ? 'Открыть спор по партии? Арбитраж заблокирует перевод средств.' : 'Open dispute? Arbitration will freeze funds.')) return;
-
-            const { error } = await supabaseClient
-                .from('inspections')
-                .update({ escrow_status: 'dispute', status: 'disputed' })
-                .eq('id', currentInspectionId);
-
-            if (!error) {
-                try {
-                    await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            chat_id: chatId,
-                            text: `🚨 *ОТКРЫТ СПОР ПО ESCROW*\n\n🏭 Фабрика: ${inspectionRecord?.factory_name}\n👤 Импортер инициировал арбитражную проверку качества!`,
-                            parse_mode: 'Markdown'
-                        })
-                    });
-                } catch(e) { console.error(e); }
-
-                alert(currentLang === 'ru' ? '✓ Спор открыт. Арбитраж уведомлен.' : '✓ Dispute opened.');
-                location.reload();
-            }
-        }
-
-        function startTimer() {
-            setInterval(() => {
-                const now = new Date();
-                const diff = disputeDeadline - now;
-                if (diff <= 0) {
-                    document.getElementById('disputeTimer').innerText = '00:00:00';
-                    return;
-                }
-                const hours = Math.floor(diff / (1000 * 60 * 60)).toString().padStart(2, '0');
-                const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60)).toString().padStart(2, '0');
-                const seconds = Math.floor((diff % (1000 * 60)) / 1000).toString().padStart(2, '0');
-                document.getElementById('disputeTimer').innerText = `${hours}:${minutes}:${seconds}`;
-            }, 1000);
-        }
-
-        async function generateEnterprisePDF() {
-            const { jsPDF } = window.jspdf;
-            const doc = new jsPDF('p', 'mm', 'a4');
-
             const factoryTitle = inspectionRecord?.factory_name || 'Factory';
             const countryCity = `${inspectionRecord?.country || 'China'} • ${inspectionRecord?.city || ''}`;
             const clientName = inspectionRecord?.client_name || 'Client';
@@ -504,19 +402,13 @@
             const factoryAddress = inspectionRecord?.address_chinese || 'N/A';
             const requirements = inspectionRecord?.requirements?.notes || 'Standard ISO requirements';
 
-            const btn = event.currentTarget;
             const orig = btn.innerHTML;
             btn.innerHTML = '🛡️ PDF...';
             btn.disabled = true;
 
             try {
-                const qrContainer = document.getElementById('qrcode');
-                qrContainer.innerHTML = '';
-                new QRCode(qrContainer, { text: `https://sourcejet.ai/verify?id=${currentInspectionId}`, width: 80, height: 80 });
-                await new Promise(r => setTimeout(r, 200));
-                const qrCanvas = qrContainer.querySelector('canvas');
-                const qrImg = qrCanvas ? qrCanvas.toDataURL('image/png') : null;
-
+                if (!window.jspdf?.jsPDF) throw new Error('PDF library could not load');
+                const doc = new window.jspdf.jsPDF('p', 'mm', 'a4');
                 doc.setFillColor(15, 23, 42);
                 doc.rect(0, 0, 210, 44, 'F');
                 doc.setTextColor(192, 132, 252);
@@ -526,11 +418,8 @@
                 doc.setTextColor(148, 163, 184);
                 doc.setFontSize(8);
                 doc.text('GLOBAL QUALITY CONTROL & FACTORY AUDIT TERMINAL', 15, 25);
-                doc.text('ISO 2859-1 (AQL 2.5) INSPECTION REPORT', 15, 29);
+                doc.text('FACTORY INSPECTION REPORT', 15, 29);
 
-                if (qrImg) {
-                    doc.addImage(qrImg, 'PNG', 170, 6, 32, 32);
-                }
 
                 let y = 56;
                 doc.setTextColor(15, 23, 42);
@@ -566,17 +455,16 @@
 
                 y += (splitReq.length * 4.5) + 10;
                 doc.setFont('helvetica', 'bold');
-                doc.text('2. QUALITY AUDIT CHECKLIST (ISO 2859-1)', 15, y);
+                doc.text('2. CHECKLIST RESULTS', 15, y);
                 y += 6;
                 doc.setFont('helvetica', 'normal');
-                const checks = [
-                    '[ PASS ] Outer Packaging & Shipping Mark Verification',
-                    '[ PASS ] Quantity & Mass Reconciliation against Invoice',
-                    '[ PASS ] Critical & Minor Defect Check (AQL 2.5)',
-                    '[ PASS ] Barcode, FBA Labels & Export Compliance'
-                ];
-                checks.forEach(c => { y += 6; doc.text(c, 18, y); });
+                doc.text('Individual checklist outcomes were not recorded in this export.', 18, y);
+                y += 8;
 
+                const status = inspectionRecord.status;
+                const verdict = ['completed', 'pass'].includes(status) ? 'PASS'
+                    : ['issues_found', 'failed', 'fail', 'rejected'].includes(status) ? 'FAIL' : 'NO VERDICT RECORDED';
+                doc.text('Verdict: ' + verdict, 18, y);
                 doc.save(`SourceJet-Report-${currentInspectionId.slice(0, 8)}.pdf`);
             } catch(e) {
                 console.error(e);
@@ -587,7 +475,8 @@
             }
         }
 
-        window.onload = () => {
+        window.onload = async () => {
+            if (!await window.sourceJetRequireAccess(supabaseClient)) return;
             switchLang(currentLang);
             loadRoomData();
         };

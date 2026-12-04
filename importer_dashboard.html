@@ -65,8 +65,11 @@
           text-transform: uppercase;
         }
     </style>
+    <style>
+        body[data-sourcejet-private]:not([data-sourcejet-authenticated]) > :not(script):not(#sourcejet-access) { display: none !important; }
+    </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-purple-500 selection:text-white">
+<body data-sourcejet-private class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-purple-500 selection:text-white">
 
     <!-- Header -->
     <header class="border-b border-purple-900/30 bg-slate-900/80 backdrop-blur-xl sticky top-0 z-50">
@@ -162,7 +165,7 @@
                 <div class="w-12 h-12 rounded-2xl bg-amber-950 border border-amber-800 flex items-center justify-center text-amber-400 font-black text-xl">🛡️</div>
                 <div>
                     <span class="text-xs text-slate-400 font-bold uppercase" data-ru="Заморожено на Escrow" data-en="Held in Escrow">Заморожено на Escrow</span>
-                    <div class="text-3xl font-black text-amber-400 mt-0.5">$12,450</div>
+                    <div class="text-3xl font-black text-amber-400 mt-0.5">—</div>
                 </div>
             </div>
             <div class="glass-panel p-6 rounded-3xl border border-purple-900/40 flex items-center gap-4">
@@ -184,7 +187,7 @@
                         <p class="text-xs text-slate-400" data-ru="Интеллектуальный помощник по контрактам, логистике и инспекциям в КНР" data-en="Smart assistant for contracts, logistics, and China factory audits">Интеллектуальный помощник по контрактам, логистике и инспекциям в КНР</p>
                     </div>
                 </div>
-                <span class="text-[10px] font-mono bg-cyan-950 text-cyan-300 border border-cyan-800 px-3 py-1 rounded-full uppercase font-bold">ONLINE AI V3</span>
+                <span class="text-[10px] font-mono bg-cyan-950 text-cyan-300 border border-cyan-800 px-3 py-1 rounded-full uppercase font-bold">DEMO</span>
             </div>
 
             <div id="aiChatBox" class="bg-slate-950/80 border border-purple-900/40 rounded-2xl p-4 h-48 overflow-y-auto space-y-3 text-xs">
@@ -215,7 +218,7 @@
         <!-- Мониторинг цепочки поставок (Supply Chain Map) -->
         <section class="space-y-4">
             <h2 class="text-xl font-black text-white" data-ru="Мониторинг цепочки поставок и инспекций" data-en="Supply Chain & Inspections Tracking">Мониторинг цепочки поставок и инспекций</h2>
-            <div id="shipmentsContainer" class="space-y-4">
+            <div id="shipmentsContainer" aria-live="polite" class="space-y-4">
                 <div class="glass-panel p-8 rounded-3xl text-center text-slate-500" data-ru="Загрузка партий..." data-en="Loading shipments...">Загрузка партий...</div>
             </div>
         </section>
@@ -226,14 +229,17 @@
         <p>© 2026 SourceJet AI. Importer Portal.</p>
     </footer>
 
+    <script src="sourcejet-read.js"></script>
+    <script src="sourcejet-auth.js"></script>
     <script>
-        let currentLang = localStorage.getItem('sourcejet_lang') || 'ru';
+        let currentLang = localStorage.getItem('sourcejet_lang') || 'en';
         const SUPABASE_URL = 'https://ozpskokidbhqtoeykyzf.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_Zpkfm-iDWB7WuHrAp1jDtQ_1w_QU8s0';
-        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        const supabaseClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
         function switchLanguage(lang) {
             currentLang = lang;
+            document.documentElement.lang = lang;
             localStorage.setItem('sourcejet_lang', lang);
 
             document.getElementById('btn-ru').className = lang === 'ru' ? 'px-2.5 py-1 rounded-lg transition bg-purple-600 text-white font-bold cursor-pointer' : 'px-2.5 py-1 rounded-lg transition text-slate-400 hover:text-white cursor-pointer';
@@ -253,13 +259,14 @@
         }
 
         async function loadImporterInspections() {
-            const { data, error } = await supabaseClient
+            const { data, error } = await window.sourceJetRead(signal => supabaseClient
                 .from('inspections')
                 .select('*')
-                .order('created_at', { ascending: false });
+                .order('created_at', { ascending: false })
+                .abortSignal(signal)).catch(error => ({ error }));
 
             if (error || !data) {
-                document.getElementById('shipmentsContainer').innerHTML = `<div class="glass-panel p-8 rounded-3xl text-center text-red-400">Database error</div>`;
+                document.getElementById('shipmentsContainer').innerHTML = `<div class="glass-panel p-8 rounded-3xl text-center text-red-400">${currentLang === 'ru' ? 'Не удалось загрузить заявки. Обновите страницу.' : 'Could not load inspections. Reload the page to try again.'}</div>`;
                 return;
             }
 
@@ -312,12 +319,12 @@
                         <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                             <div>
                                 <div class="flex items-center gap-2">
-                                    <h3 class="font-black text-lg text-white">${item.factory_name || 'Фабрика'}</h3>
+                                    <h3 class="font-black text-lg text-white">${window.sourceJetEscape(item.factory_name || 'Фабрика')}</h3>
                                     <span class="text-[9px] font-mono ${statusBadgeClass} px-2.5 py-0.5 rounded-full uppercase font-bold">${statusBadgeText}</span>
                                 </div>
-                                <p class="text-xs text-slate-400 mt-0.5">📦 ${item.product_name || 'Товар'} • 📍 ${item.country || 'Китай'}, ${item.city || 'Город'} • 👤 ${item.inspector_name || (currentLang === 'ru' ? 'Ожидает назначения' : 'Unassigned')}</p>
+                                <p class="text-xs text-slate-400 mt-0.5">📦 ${window.sourceJetEscape(item.product_name || 'Товар')} • 📍 ${window.sourceJetEscape(item.country || 'Китай')}, ${window.sourceJetEscape(item.city || 'Город')} • 👤 ${window.sourceJetEscape(item.inspector_name || (currentLang === 'ru' ? 'Ожидает назначения' : 'Unassigned'))}</p>
                             </div>
-                            <a href="importer_room.html?id=${item.id}" class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold px-5 py-2.5 rounded-xl text-xs uppercase tracking-wider transition shadow-lg hover:opacity-90 cursor-pointer">
+                            <a href="importer_room.html?id=${encodeURIComponent(item.id)}" class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold px-5 py-2.5 rounded-xl text-xs uppercase tracking-wider transition shadow-lg hover:opacity-90 cursor-pointer">
                                 ${currentLang === 'ru' ? 'Открыть комнату (Escrow)' : 'Open Escrow Room'} →
                             </a>
                         </div>
@@ -367,7 +374,7 @@
 
             chatBox.innerHTML += `
                 <div class="flex items-start gap-2.5 justify-end">
-                    <div class="bg-purple-900/50 border border-purple-700/50 p-3 rounded-2xl text-slate-100 max-w-xl">${text}</div>
+                    <div class="bg-purple-900/50 border border-purple-700/50 p-3 rounded-2xl text-slate-100 max-w-xl">${window.sourceJetEscape(text)}</div>
                     <div class="w-6 h-6 rounded-lg bg-cyan-600 flex items-center justify-center text-white text-[10px] font-bold shrink-0">${currentLang === 'ru' ? 'Вы' : 'You'}</div>
                 </div>
             `;
@@ -399,7 +406,8 @@
             }, 800);
         }
 
-        window.onload = () => {
+        window.onload = async () => {
+            if (!await window.sourceJetRequireAccess(supabaseClient)) return;
             switchLanguage(currentLang);
             loadImporterInspections();
         };

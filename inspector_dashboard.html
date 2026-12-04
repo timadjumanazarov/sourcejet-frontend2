@@ -65,8 +65,11 @@
           text-transform: uppercase;
         }
     </style>
+    <style>
+        body[data-sourcejet-private]:not([data-sourcejet-authenticated]) > :not(script):not(#sourcejet-access) { display: none !important; }
+    </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-purple-500 selection:text-white">
+<body data-sourcejet-private class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-purple-500 selection:text-white">
 
     <!-- Header -->
     <header class="border-b border-purple-900/30 bg-slate-900/80 backdrop-blur-xl sticky top-0 z-50">
@@ -216,15 +219,18 @@
         <p>© 2026 SourceJet AI. Inspector Dispatch & Field Ops.</p>
     </footer>
 
+    <script src="sourcejet-read.js"></script>
+    <script src="sourcejet-auth.js"></script>
     <script>
         const SUPABASE_URL = 'https://ozpskokidbhqtoeykyzf.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_Zpkfm-iDWB7WuHrAp1jDtQ_1w_QU8s0';
-        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        const supabaseClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-        let currentLang = localStorage.getItem('sourcejet_lang') || 'ru';
+        let currentLang = localStorage.getItem('sourcejet_lang') || 'en';
 
         function switchLang(lang) {
             currentLang = lang;
+            document.documentElement.lang = lang;
             localStorage.setItem('sourcejet_lang', lang);
 
             document.getElementById('lang-ru').className = lang === 'ru' ? 'px-2.5 py-1 rounded-lg transition bg-purple-600 text-white font-bold cursor-pointer' : 'px-2.5 py-1 rounded-lg transition text-slate-400 hover:text-white cursor-pointer';
@@ -238,22 +244,25 @@
             loadOrders();
         }
 
+        let ordersRequest = 0;
+
         async function loadOrders() {
+            const request = ++ordersRequest;
             const container = document.getElementById('ordersList');
             container.innerHTML = `<div class="col-span-full text-center text-slate-500 py-10">${currentLang === 'ru' ? 'Загрузка всех заказов из базы...' : 'Loading all orders from database...'}</div>`;
 
             const selectedCity = document.getElementById('inspectorCity').value;
 
-            let query = supabaseClient.from('inspections').select('*').order('created_at', { ascending: false });
+            const { data, error } = await window.sourceJetRead(signal => {
+                let query = supabaseClient.from('inspections').select('*').order('created_at', { ascending: false });
             
-            if (selectedCity && selectedCity !== 'all') {
-                query = query.eq('city', selectedCity);
-            }
-
-            const { data, error } = await query;
+                if (selectedCity && selectedCity !== 'all') query = query.eq('city', selectedCity);
+                return query.abortSignal(signal);
+            }).catch(error => ({ error }));
+            if (request !== ordersRequest) return;
 
             if (error) {
-                container.innerHTML = `<div class="col-span-full text-center text-rose-400 py-10">Ошибка: ${error.message}</div>`;
+                container.innerHTML = `<div class="col-span-full text-center text-rose-400 py-10">${currentLang === 'ru' ? 'Не удалось загрузить заявки. Нажмите «Обновить».' : 'Could not load inspections. Select Refresh to try again.'}</div>`;
                 return;
             }
 
@@ -271,7 +280,8 @@
 
             let html = '';
             data.forEach(order => {
-                const isInProgress = order.status === 'in_progress' || order.status === 'completed';
+                const isAssigned = Boolean(order.inspector_user_id);
+                const canAssign = window.sourceJetUser.app_metadata?.sourcejet_role === 'admin' && order.status === 'new' && !isAssigned;
 
                 const cityLabel = currentLang === 'ru' ? 'Город' : 'City';
                 const addressLabel = currentLang === 'ru' ? '📍 Адрес' : '📍 Address';
@@ -281,40 +291,40 @@
                 const notSpecified = currentLang === 'ru' ? 'Не указан' : 'Not specified';
                 const standardText = currentLang === 'ru' ? 'Стандарт' : 'Standard';
                 const btnInspectText = currentLang === 'ru' ? 'В комнату инспекции' : 'Enter Inspection Room';
-                const btnClaimText = currentLang === 'ru' ? 'Принять заказ на выезд' : 'Claim Inspection Order';
+                const btnAssignText = currentLang === 'ru' ? 'Назначить инспектора' : 'Assign inspector';
 
                 html += `
-                    <div class="glass-panel p-6 rounded-3xl border ${isInProgress ? 'border-amber-500/40' : 'border-purple-900/40'} space-y-4 flex flex-col justify-between">
+                    <div class="glass-panel p-6 rounded-3xl border ${isAssigned ? 'border-amber-500/40' : 'border-purple-900/40'} space-y-4 flex flex-col justify-between">
                         <div class="space-y-3">
                             <div class="flex justify-between items-start gap-2">
                                 <div>
-                                    <span class="text-[10px] font-mono text-purple-400 uppercase font-bold">${cityLabel}: ${order.city || 'Китай'}</span>
-                                    <h3 class="text-lg font-bold text-white mt-0.5">${order.factory_name || 'Фабрика'}</h3>
+                                    <span class="text-[10px] font-mono text-purple-400 uppercase font-bold">${cityLabel}: ${window.sourceJetEscape(order.city || 'Китай')}</span>
+                                    <h3 class="text-lg font-bold text-white mt-0.5">${window.sourceJetEscape(order.factory_name || 'Фабрика')}</h3>
                                 </div>
-                                <span class="text-[10px] px-2.5 py-1 rounded-full font-bold uppercase ${isInProgress ? 'bg-amber-950 text-amber-300 border border-amber-800' : 'bg-purple-950 text-purple-300 border border-purple-800'}">
-                                    ${order.status || 'new'}
+                                <span class="text-[10px] px-2.5 py-1 rounded-full font-bold uppercase ${isAssigned ? 'bg-amber-950 text-amber-300 border border-amber-800' : 'bg-purple-950 text-purple-300 border border-purple-800'}">
+                                    ${window.sourceJetEscape(order.status || 'new')}
                                 </span>
                             </div>
 
                             <div class="space-y-1.5 text-xs text-slate-300">
-                                <p><strong>${addressLabel}:</strong> ${order.address || order.address_chinese || notSpecified}</p>
-                                <p><strong>${dateLabel}:</strong> ${order.scheduled_date || (currentLang === 'ru' ? 'По договоренности' : 'As agreed')}</p>
-                                <p><strong>${productLabel}:</strong> <span class="text-cyan-400 font-bold">${order.product_name || standardText}</span></p>
-                                <p><strong>${clientLabel}:</strong> ${order.client_name || notSpecified}</p>
-                                <p class="text-[10px] text-slate-500 font-mono">ID: ${order.id}</p>
+                                <p><strong>${addressLabel}:</strong> ${window.sourceJetEscape(order.address || order.address_chinese || notSpecified)}</p>
+                                <p><strong>${dateLabel}:</strong> ${window.sourceJetEscape(order.scheduled_date || (currentLang === 'ru' ? 'По договоренности' : 'As agreed'))}</p>
+                                <p><strong>${productLabel}:</strong> <span class="text-cyan-400 font-bold">${window.sourceJetEscape(order.product_name || standardText)}</span></p>
+                                <p><strong>${clientLabel}:</strong> ${window.sourceJetEscape(order.client_name || notSpecified)}</p>
+                                <p class="text-[10px] text-slate-500 font-mono">ID: ${encodeURIComponent(order.id)}</p>
                             </div>
                         </div>
 
                         <div class="pt-2">
-                            ${isInProgress ? `
-                                <button onclick="openChat('${order.id}')" class="w-full bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold py-3 rounded-xl uppercase tracking-wider transition flex items-center justify-center gap-2 shadow-lg cursor-pointer">
+                            ${isAssigned ? `
+                                <button onclick="openChat('${encodeURIComponent(order.id)}')" class="w-full bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold py-3 rounded-xl uppercase tracking-wider transition flex items-center justify-center gap-2 shadow-lg cursor-pointer">
                                     💬 <span>${btnInspectText}</span>
                                 </button>
-                            ` : `
-                                <button onclick="claimOrder('${order.id}')" class="w-full bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold py-3 rounded-xl uppercase tracking-wider transition shadow-lg cursor-pointer">
-                                    ${btnClaimText}
+                            ` : canAssign ? `
+                                <button onclick="assignInspector('${encodeURIComponent(order.id)}')" class="w-full bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold py-3 rounded-xl uppercase tracking-wider transition shadow-lg cursor-pointer">
+                                    ${btnAssignText}
                                 </button>
-                            `}
+                            ` : ''}
                         </div>
                     </div>
                 `;
@@ -322,29 +332,29 @@
             container.innerHTML = html;
         }
 
-        async function claimOrder(id) {
-            try {
-                await supabaseClient
-                    .from('inspections')
-                    .update({ 
-                        status: 'in_progress',
-                        inspector_name: currentLang === 'ru' ? 'Китайский инспектор' : 'PRC Inspector'
-                    })
-                    .eq('id', id);
-            } catch (err) {
-                console.warn("Update notice:", err);
+        async function assignInspector(id) {
+            const email = prompt(currentLang === 'ru' ? 'Email инспектора' : 'Inspector email')?.trim();
+            if (!email) return;
+            const { data, error } = await supabaseClient.rpc('sourcejet_assign_inspector', {
+                order_id: id, inspector_email: email
+            });
+            if (error || !data) {
+                alert(currentLang === 'ru' ? 'Назначение не сохранено. Проверьте email инспектора и статус заявки.' : 'Assignment failed. Check the inspector email and order status.');
+                return;
             }
-            window.location.href = `inspection_room.html?id=${id}`;
+            await loadOrders();
         }
 
         function openChat(id) {
             window.location.href = `inspection_room.html?id=${id}`;
         }
 
-        document.addEventListener('DOMContentLoaded', () => {
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!await window.sourceJetRequireAccess(supabaseClient, { staff: true })) return;
             switchLang(currentLang);
             document.getElementById('inspectorCity').addEventListener('change', loadOrders);
             document.getElementById('refreshBtn').addEventListener('click', loadOrders);
+            loadOrders();
         });
     </script>
 </body>

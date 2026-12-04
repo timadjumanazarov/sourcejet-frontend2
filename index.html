@@ -175,65 +175,60 @@
 
     <!-- Hero -->
     <section class="py-12 px-6 text-center max-w-4xl mx-auto space-y-6">
-        <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-purple-950/80 border border-purple-800/60 text-purple-300 text-xs font-semibold backdrop-blur-md shadow-inner">
-            <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
-            <span class="tracking-wide uppercase text-[10px] font-bold" data-ru="Интеллектуальная B2B Экосистема Торговли" data-en="Enterprise Sourcing & Trade Intelligence">Интеллектуальная B2B Экосистема Торговли</span>
-        </div>
-
         <h1 class="text-3xl md:text-5xl font-black text-white tracking-tight leading-tight">
-            <span data-ru="Поиск поставщиков и аудит фабрик" data-en="Next-Gen AI Sourcing & Verification">Поиск поставщиков и аудит фабрик</span> <br>
-            <span class="ai-gradient-text" data-ru="для глобального бизнеса" data-en="for Global Trade Ecosystems">для глобального бизнеса</span>
+            <span data-ru="Находите прямых производителей в Китае" data-en="Find direct factories in China.">Поиск поставщиков и аудит фабрик</span> <br>
+            <span class="ai-gradient-text" data-ru="Проверяйте их до закупки" data-en="Verify before you buy.">для глобального бизнеса</span>
         </h1>
-        <p class="text-slate-400 text-sm max-w-2xl mx-auto" data-ru="Введите поисковый запрос, чтобы активировать AI Sourcing Agent и мгновенно найти нужные заводы." data-en="Enter your search query to activate AI Sourcing Agent and instantly find matching factories.">
-            Введите поисковый запрос, чтобы активировать AI Sourcing Agent и мгновенно найти нужные заводы.
+        <p class="text-slate-400 text-sm max-w-2xl mx-auto" data-ru="Подберите фабрику в каталоге или закажите выездную инспекцию." data-en="Search the supplier directory or book a local factory inspection.">
+            Подберите фабрику в каталоге или закажите выездную инспекцию.
         </p>
+        <div class="flex flex-wrap justify-center gap-3">
+            <a href="#searchInput" class="rounded-xl bg-purple-600 px-5 py-3 text-sm font-bold text-white" data-ru="Найти фабрику" data-en="Find a factory">Find a factory</a>
+            <a href="inspection_request.html" class="rounded-xl border border-purple-500 px-5 py-3 text-sm font-bold text-white" data-ru="Заказать инспекцию" data-en="Book an inspection">Book an inspection</a>
+        </div>
+        <details class="md:hidden max-w-sm mx-auto rounded-xl border border-purple-900/60 p-3 text-left text-sm">
+            <summary class="cursor-pointer font-semibold" data-ru="Разделы" data-en="Menu">Menu</summary>
+            <div class="mt-3 grid gap-3">
+                <button type="button" onclick="openDatabaseModal()" class="text-left" data-ru="Вся база фабрик" data-en="Full factory directory">Full factory directory</button>
+                <a href="cargo_tracker.html" data-ru="Трекинг грузов" data-en="Cargo tracking">Cargo tracking</a>
+                <a href="#analytics" data-ru="Пример аналитики" data-en="Analytics preview">Analytics preview</a>
+                <a href="inspector_dashboard.html" data-ru="Кабинет инспектора" data-en="Inspector workspace">Inspector workspace</a>
+            </div>
+        </details>
     </section>
 
     <!-- SEARCH & CATALOG -->
     <section id="search-section" class="max-w-7xl mx-auto px-6 pb-12 space-y-6 flex-1 w-full">
         <div class="glass-panel p-6 rounded-3xl space-y-4">
             <div class="flex flex-col md:flex-row gap-4">
-                <input type="text" id="searchInput" oninput="renderSuppliers()" 
+                <input type="text" id="searchInput" aria-label="Search suppliers" oninput="renderSuppliers()" 
                     data-ru-ph="Например: ткани для сумок, электроника, упаковка..."
                     data-en-ph="Search by factory name, city, or category..."
                     placeholder="Например: ткани для сумок, электроника, упаковка..." 
                     class="w-full bg-slate-950/90 border border-purple-900/60 rounded-2xl px-5 py-4 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-purple-500 text-sm">
                 
-                <select id="categorySelect" onchange="renderSuppliers()" 
+                <select id="categorySelect" aria-label="Supplier category" onchange="renderSuppliers()" 
                     class="bg-slate-950/90 border border-purple-900/60 rounded-2xl px-5 py-4 text-slate-300 text-sm focus:outline-none focus:border-purple-500 font-medium">
                     <option value="ALL" data-ru="Все категории" data-en="All Categories">Все категории</option>
-                    <option value="Электроника">Электроника / Electronics</option>
-                    <option value="Текстиль">Текстиль / Textiles</option>
-                    <option value="Упаковка">Упаковка / Packaging</option>
+                    <option value="Электроника" data-ru="Электроника" data-en="Electronics">Electronics</option>
+                    <option value="Текстиль" data-ru="Текстиль" data-en="Textiles">Textiles</option>
+                    <option value="Упаковка" data-ru="Упаковка" data-en="Packaging">Packaging</option>
                 </select>
             </div>
 
-            <div id="aiSearchPrompt" class="hidden glass-panel p-5 rounded-2xl border border-cyan-500/40 text-center space-y-3 mt-4">
-                <p class="text-xs text-slate-300" data-ru="🔍 В локальной базе нет совпадений. Запустить AI Sourcing Agent для подборки фабрик по вашему запросу?" data-en="🔍 No local matches found. Launch AI Sourcing Agent to generate supplier selection for your request?">
-                    🔍 В локальной базе нет совпадений. Запустить AI Sourcing Agent для подборки фабрик по вашему запросу?
-                </p>
-                <button onclick="triggerAiSearch()" class="bg-gradient-to-r from-purple-600 via-indigo-600 to-cyan-400 text-white font-bold px-6 py-2.5 rounded-xl text-xs uppercase tracking-wider transition shadow-lg shadow-cyan-500/20 hover:opacity-90 cursor-pointer">
-                    <span data-ru="⚡ Запустить AI-поиск фабрик" data-en="⚡ Launch AI Sourcing Agent">⚡ Запустить AI-поиск фабрик</span>
-                </button>
-            </div>
-
-            <div id="aiLoader" class="hidden text-center py-6 text-cyan-400 text-xs font-mono animate-pulse">
-                <span data-ru="🤖 OpenAI Sourcing Agent анализирует глобальные реестры и генерирует заводы..." data-en="🤖 OpenAI Sourcing Agent analyzing global registries...">
-                    🤖 OpenAI Sourcing Agent анализирует глобальные реестры и генерирует заводы...
-                </span>
-            </div>
+            <button type="button" onclick="openDatabaseModal()" class="text-sm font-semibold text-cyan-300" data-ru="Открыть каталог" data-en="Browse the directory">Browse the directory</button>
         </div>
 
         <div class="flex justify-between items-end">
             <h2 class="text-2xl font-bold text-white flex items-center gap-3">
                 <span data-ru="Результаты поиска" data-en="Search Results">Результаты поиска</span>
-                <span id="resultsCount" class="text-[9px] font-mono bg-indigo-950 text-indigo-300 border border-indigo-800 px-2.5 py-1 rounded-full uppercase">0 фабрик</span>
+                <span id="resultsCount" class="text-[9px] font-mono bg-indigo-950 text-indigo-300 border border-indigo-800 px-2.5 py-1 rounded-full uppercase"></span>
             </h2>
         </div>
 
-        <div id="suppliersGrid" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div id="suppliersGrid" aria-live="polite" class="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div class="col-span-3 text-center py-16 glass-panel rounded-3xl text-slate-400 text-xs">
-                ✨ Введите поисковый запрос выше, чтобы найти или сгенерировать через ИИ проверенные заводы.
+                Start with a factory name, city or category.
             </div>
         </div>
     </section>
@@ -247,11 +242,9 @@
                         <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
                         <h2 class="text-xl font-bold text-white uppercase tracking-wider" data-ru="AI Аналитика Цен и Динамика Рынка" data-en="AI Price Intelligence & Market Trends">AI Аналитика Цен и Динамика Рынка</h2>
                     </div>
-                    <p id="analyticsSubtitle" class="text-xs text-slate-400 mt-1" data-ru="Мониторинг фрахта, себестоимости сырья и индексации фабричных цен в реальном времени" data-en="Real-time freight rates, raw materials pricing, and factory cost indexes">Мониторинг фрахта, себестоимости сырья и индексации фабричных цен в реальном времени</p>
+                    <p id="analyticsSubtitle" class="text-xs text-slate-400 mt-1" data-ru="Пример отображения фрахта, себестоимости и оптовой маржи" data-en="Illustrative freight, cost and wholesale margin metrics">Пример отображения фрахта, себестоимости и оптовой маржи</p>
                 </div>
-                <button onclick="window.location.href='inspection_request.html?factory=AI%20Price%20Report'" class="bg-purple-900/50 hover:bg-purple-800/80 border border-purple-700/50 text-purple-200 text-xs font-bold px-4 py-2.5 rounded-xl transition text-center cursor-pointer" data-ru="Запросить кастомный AI-отчет" data-en="Request Custom AI Report">
-                    Запросить кастомный AI-отчет
-                </button>
+                <span class="text-xs text-purple-300" data-ru="Пример данных" data-en="Sample data">Sample data</span>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
@@ -270,7 +263,7 @@
                 <div class="bg-slate-950/80 border border-purple-900/40 p-5 rounded-2xl space-y-3">
                     <div class="flex justify-between items-center">
                         <span id="dynamicMetricTitle" class="text-xs font-semibold text-slate-400" data-ru="Индекс Себестоимости Товара" data-en="Product Cost Index">Индекс Себестоимости Товара</span>
-                        <span class="text-[10px] bg-amber-950 text-amber-400 border border-amber-800 px-2 py-0.5 rounded-full font-bold">LIVE AI</span>
+                        <span class="text-[10px] bg-amber-950 text-amber-400 border border-amber-800 px-2 py-0.5 rounded-full font-bold">DEMO</span>
                     </div>
                     <div id="dynamicMetricValue" class="text-2xl font-black text-white">124.5 <span class="text-xs font-normal text-slate-500">pts</span></div>
                     <div class="w-full bg-slate-900 rounded-full h-1.5 overflow-hidden">
@@ -320,42 +313,13 @@
             <button onclick="closeModal()" class="absolute top-5 right-5 text-slate-400 hover:text-white font-bold text-xl cursor-pointer">✕</button>
 
             <div class="space-y-2">
-                <div class="flex items-center gap-2">
-                    <span class="text-[9px] font-mono bg-purple-950 text-purple-300 border border-purple-800 px-2.5 py-0.5 rounded-full uppercase font-bold">AI AUDIT REPORT</span>
-                    <span class="text-[9px] font-mono bg-emerald-950 text-emerald-400 border border-emerald-800 px-2.5 py-0.5 rounded-full font-bold uppercase">Verified</span>
-                </div>
                 <h3 id="modalTitle" class="text-2xl font-black text-white"></h3>
                 <p id="modalLocation" class="text-xs text-slate-400"></p>
+                <p id="modalCategory" class="text-xs text-purple-300"></p>
+                <p class="text-xs text-slate-400">MOQ: <span id="modalMoq"></span></p>
             </div>
-
-            <div class="bg-slate-900/90 border border-purple-900/50 p-4 rounded-2xl flex items-center justify-between">
-                <div>
-                    <div class="text-[10px] uppercase font-bold text-slate-400">AI Индекс Надежности</div>
-                    <div class="text-2xl font-black text-cyan-400 mt-1">99.1%</div>
-                </div>
-                <div class="text-right">
-                    <div class="text-[10px] uppercase font-bold text-slate-400">Уровень Риска</div>
-                    <div class="text-xs font-bold text-emerald-400 mt-1">● Низкий / Low</div>
-                </div>
-            </div>
-
-            <div class="space-y-3 text-xs text-slate-300">
-                <h4 class="font-bold text-slate-100 uppercase tracking-wider text-[11px]">Спецификации и Мощности</h4>
-                <div class="grid grid-cols-2 gap-3 bg-slate-950/60 p-4 rounded-2xl border border-purple-900/30">
-                    <div><span class="text-slate-500">Категория:</span> <span id="modalCategory" class="font-bold text-purple-400"></span></div>
-                    <div><span class="text-slate-500">Мин. Заказ:</span> <span id="modalMoq" class="font-mono"></span></div>
-                    <div><span class="text-slate-500">Юр. Статус:</span> <span class="text-emerald-400 font-bold">Зарегистрирован</span></div>
-                    <div><span class="text-slate-500">Экспортная лицензия:</span> <span class="text-cyan-400 font-bold">Да (Class A)</span></div>
-                </div>
-            </div>
-
-            <div class="space-y-2 text-xs text-slate-400">
-                <h4 class="font-bold text-slate-100 uppercase tracking-wider text-[11px]">Заключение AI-Агента</h4>
-                <p id="modalVerdict" class="bg-slate-950/60 p-4 rounded-2xl border border-purple-900/30 leading-relaxed text-slate-300"></p>
-            </div>
-
             <div class="pt-2 flex gap-3">
-                <button id="modalActionBtn" class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-xs font-bold uppercase py-3.5 rounded-2xl transition hover:opacity-90 text-center cursor-pointer">
+                <button id="modalActionBtn" data-ru="Заказать инспекцию" data-en="Book an inspection" class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-xs font-bold uppercase py-3.5 rounded-2xl transition hover:opacity-90 text-center cursor-pointer">
                     Заказать Инспекцию Фабрики
                 </button>
             </div>
@@ -366,13 +330,17 @@
         <p>© 2026 SourceJet AI. Global Sourcing & Trade Network.</p>
     </footer>
 
+    <script src="sourcejet-read.js"></script>
     <script>
-        let currentLang = localStorage.getItem('sourcejet_lang') || 'ru';
+        let currentLang = localStorage.getItem('sourcejet_lang') || 'en';
         let rawSuppliers = [];
+        let directoryStatus = 'loading';
+        let directoryRequest;
         let selectedModalCategory = 'ALL';
 
         function switchLanguage(lang) {
             currentLang = lang;
+            document.documentElement.lang = lang;
             localStorage.setItem('sourcejet_lang', lang);
 
             document.getElementById('btn-ru').className = lang === 'ru' ? 'px-2.5 py-1 rounded-lg transition bg-purple-600 text-white font-bold' : 'px-2.5 py-1 rounded-lg transition text-slate-400 hover:text-white';
@@ -387,97 +355,128 @@
                 const text = el.getAttribute(`data-${lang}-ph`);
                 if (text) el.placeholder = text;
             });
+            document.getElementById('searchInput').setAttribute('aria-label', label('Поиск фабрик', 'Search suppliers'));
+            document.getElementById('categorySelect').setAttribute('aria-label', label('Категория фабрики', 'Supplier category'));
+            renderSuppliers();
+            renderCategoryTabs();
+            renderModalDatabase();
         }
 
         const SUPABASE_URL = 'https://ozpskokidbhqtoeykyzf.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_Zpkfm-iDWB7WuHrAp1jDtQ_1w_QU8s0';
-        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        const supabaseClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        function label(ru, en) {
+            return currentLang === 'ru' ? ru : en;
+        }
+
+        function displayCategory(category) {
+            const names = { Электроника: 'Electronics', Текстиль: 'Textiles', Упаковка: 'Packaging' };
+            return currentLang === 'en' && Object.hasOwn(names, category) ? names[category] : category;
+        }
+
+        function filterSuppliers(query, category) {
+            const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+            return rawSuppliers.filter(supplier => {
+                const categoryName = displayCategory(supplier.category);
+                const fields = [supplier.name, supplier.location, supplier.category, categoryName, supplier.product_name, supplier.description];
+                const searchable = fields.join(' ').toLowerCase();
+                const matchCategory = category === 'ALL' || supplier.category === category || categoryName === category;
+                return matchCategory && terms.every(term => searchable.includes(term));
+            });
+        }
+
+        function inspectionUrl(supplier) {
+            return 'inspection_request.html?' + new URLSearchParams({ factory: supplier.name });
+        }
 
         async function loadSuppliers() {
-            const { data, error } = await supabaseClient.from('suppliers').select('*');
-            if (error || !data) return;
-            rawSuppliers = data;
+            if (directoryRequest) return directoryRequest;
+            directoryStatus = 'loading';
+            directoryRequest = (async () => {
+                try {
+                    const { data, error } = await window.sourceJetRead(signal => supabaseClient.from('suppliers').select('id,name,location,category,moq,source,verified').abortSignal(signal));
+                    if (error) throw error;
+                    rawSuppliers = data.filter(supplier => !String(supplier.source ?? '').toLowerCase().startsWith('ai_llm'));
+                    directoryStatus = 'ready';
+                } catch {
+                    directoryStatus = 'error';
+                }
+            })();
+            renderSuppliers();
+            renderModalDatabase();
+            try {
+                await directoryRequest;
+            } finally {
+                directoryRequest = undefined;
+                renderSuppliers();
+                renderCategoryTabs();
+                renderModalDatabase();
+            }
+        }
+
+        function renderSupplierList(grid, suppliers, emptyMessage) {
+            grid.replaceChildren();
+            if (directoryStatus !== 'ready' || suppliers.length === 0) {
+                const message = document.createElement('div');
+                message.className = 'col-span-full text-center py-12 glass-panel rounded-3xl text-slate-300 text-sm';
+                message.textContent = directoryStatus === 'loading'
+                    ? label('Загружаем каталог…', 'Loading the directory…')
+                    : directoryStatus === 'error'
+                        ? label('Каталог временно недоступен.', 'The directory is temporarily unavailable.')
+                        : emptyMessage;
+                if (directoryStatus === 'error') {
+                    const retry = document.createElement('button');
+                    retry.className = 'ml-2 font-bold text-cyan-300 underline';
+                    retry.textContent = label('Повторить', 'Retry');
+                    retry.addEventListener('click', loadSuppliers);
+                    message.append(retry);
+                }
+                grid.append(message);
+                return;
+            }
+
+            for (const supplier of suppliers) {
+                const card = document.createElement('article');
+                card.className = 'glass-panel rounded-2xl border border-purple-900/40 p-5 space-y-3';
+                const title = document.createElement('button');
+                title.className = 'block text-left font-bold text-white hover:text-purple-300';
+                title.textContent = supplier.name;
+                title.addEventListener('click', () => {
+                    closeDatabaseModal();
+                    openModal(supplier);
+                });
+                const location = document.createElement('p');
+                location.className = 'text-xs text-slate-400';
+                location.textContent = [supplier.location, displayCategory(supplier.category)].filter(Boolean).join(' · ');
+                const moq = document.createElement('p');
+                moq.className = 'text-xs text-slate-300';
+                moq.textContent = supplier.moq ? 'MOQ: ' + supplier.moq : '';
+                const inspection = document.createElement('a');
+                inspection.className = 'inline-block rounded-xl bg-purple-600 px-4 py-2 text-xs font-bold text-white';
+                inspection.textContent = label('Заказать инспекцию', 'Book an inspection');
+                inspection.href = inspectionUrl(supplier);
+                card.append(title, location, moq, inspection);
+                grid.append(card);
+            }
         }
 
         function renderSuppliers() {
-            const searchInputEl = document.getElementById('searchInput');
-            const search = searchInputEl.value.trim().toLowerCase();
+            const search = document.getElementById('searchInput').value.trim();
             const category = document.getElementById('categorySelect').value;
-            const grid = document.getElementById('suppliersGrid');
-            const countLabel = document.getElementById('resultsCount');
-            const aiPrompt = document.getElementById('aiSearchPrompt');
-
-            if (!search) {
-                grid.innerHTML = `
-                    <div class="col-span-3 text-center py-16 glass-panel rounded-3xl text-slate-400 text-xs">
-                        ✨ Введите поисковый запрос выше, чтобы найти или сгенерировать через ИИ проверенные заводы.
-                    </div>
-                `;
-                countLabel.innerText = `0 фабрик`;
-                aiPrompt.classList.add('hidden');
-                return;
-            }
-
-            const filtered = rawSuppliers.filter(s => {
-                const sCat = s.category ? String(s.category) : '';
-                const sName = s.name ? String(s.name).toLowerCase() : '';
-                const sLoc = s.location ? String(s.location).toLowerCase() : '';
-
-                const matchesCat = (category === 'ALL') || (sCat === category);
-                const matchesSearch = sName.includes(search) || sLoc.includes(search) || sCat.toLowerCase().includes(search);
-                return matchesCat && matchesSearch;
-            });
-
-            countLabel.innerText = `${filtered.length} фабрик`;
-
-            if (filtered.length === 0) {
-                grid.innerHTML = `
-                    <div class="col-span-3 text-center py-12 glass-panel rounded-3xl">
-                        <p class="text-slate-300 font-bold">Ничего не найдено в локальной базе</p>
-                    </div>
-                `;
-                aiPrompt.classList.remove('hidden');
-                return;
-            } else {
-                aiPrompt.classList.add('hidden');
-            }
-
-            grid.innerHTML = '';
-            filtered.forEach((s, idx) => {
-                grid.innerHTML += createSupplierCard(s, idx);
-            });
+            const showResults = search || category !== 'ALL';
+            const suppliers = showResults ? filterSuppliers(search, category) : [];
+            document.getElementById('resultsCount').textContent = directoryStatus === 'ready' && showResults
+                ? suppliers.length + label(' фабрик', suppliers.length === 1 ? ' factory' : ' factories')
+                : '';
+            renderSupplierList(document.getElementById('suppliersGrid'), suppliers, showResults
+                ? label('Совпадений нет. Попробуйте название, город или категорию.', 'No matches. Try a factory name, city or category.')
+                : label('Начните с названия фабрики, города или категории.', 'Start with a factory name, city or category.'));
         }
 
-        function createSupplierCard(s, idx) {
-            return `
-                <div class="glass-panel p-6 rounded-3xl flex flex-col justify-between space-y-6 border border-purple-900/30 hover:border-purple-500/50 transition cursor-pointer" onclick="openModal(${s.id || idx})">
-                    <div class="space-y-4">
-                        <div class="flex justify-between items-start gap-2">
-                            <h3 class="font-bold text-lg text-white hover:text-purple-300 transition">${s.name}</h3>
-                            ${s.verified ? `<span class="text-[9px] font-mono bg-emerald-950 text-emerald-400 border border-emerald-800 px-2.5 py-1 rounded-full font-bold uppercase">AI Verified</span>` : ''}
-                        </div>
-                        <p class="text-xs text-slate-400">📍 ${s.location}</p>
-                        
-                        <div class="space-y-2 text-xs text-slate-300 pt-3 border-t border-purple-950">
-                            <div class="flex justify-between"><span class="text-slate-500">Категория:</span> <strong class="text-purple-400">${s.category}</strong></div>
-                            <div class="flex justify-between"><span class="text-slate-500">Мин. заказ:</span> <span class="font-mono text-slate-200">${s.moq}</span></div>
-                            <div class="flex justify-between"><span class="text-slate-500">Рейтинг:</span> <span class="font-bold text-amber-400">⭐ ${s.rating}</span></div>
-                        </div>
-                    </div>
-
-                    <div class="flex gap-2">
-                        <button onclick="event.stopPropagation(); window.location.href='inspection_request.html?factory=${encodeURIComponent(s.name)}'" 
-                            class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-xs font-bold uppercase py-3 rounded-2xl transition hover:opacity-90 text-center cursor-pointer">
-                            Заказать инспекцию
-                        </button>
-                    </div>
-                </div>
-            `;
-        }
-
-        async function openDatabaseModal() {
-            await loadSuppliers();
+        function openDatabaseModal() {
             selectedModalCategory = 'ALL';
+            if (directoryStatus !== 'ready') loadSuppliers();
             renderCategoryTabs();
             renderModalDatabase();
             document.getElementById('databaseModal').classList.remove('hidden');
@@ -488,84 +487,40 @@
         }
 
         function renderCategoryTabs() {
-            const tabsContainer = document.getElementById('modalCategoryTabs');
-            const categories = ['ALL', ...new Set(rawSuppliers.map(s => s.category).filter(Boolean))];
-
-            tabsContainer.innerHTML = '';
-            categories.forEach(cat => {
-                const isActive = selectedModalCategory === cat;
-                const btnClass = isActive 
-                    ? 'bg-purple-600 text-white font-bold border-purple-500' 
-                    : 'bg-slate-900 text-slate-300 hover:bg-slate-800 border-purple-900/50';
-                
-                const displayName = cat === 'ALL' ? 'Все категории' : cat;
-                tabsContainer.innerHTML += `
-                    <button onclick="setModalCategory('${cat}')" class="px-3 py-1.5 rounded-xl text-xs border transition cursor-pointer ${btnClass}">
-                        ${displayName}
-                    </button>
-                `;
-            });
-        }
-
-        function setModalCategory(cat) {
-            selectedModalCategory = cat;
-            renderCategoryTabs();
-            renderModalDatabase();
+            const tabs = document.getElementById('modalCategoryTabs');
+            tabs.replaceChildren();
+            const categories = ['ALL', ...new Set(rawSuppliers.map(supplier => supplier.category).filter(Boolean))];
+            for (const category of categories) {
+                const button = document.createElement('button');
+                button.className = 'rounded-xl border border-purple-700 px-3 py-2 text-xs';
+                button.textContent = category === 'ALL' ? label('Все категории', 'All categories') : displayCategory(category);
+                button.setAttribute('aria-pressed', String(category === selectedModalCategory));
+                if (category === selectedModalCategory) button.classList.add('bg-purple-600');
+                button.addEventListener('click', () => {
+                    selectedModalCategory = category;
+                    renderCategoryTabs();
+                    renderModalDatabase();
+                });
+                tabs.append(button);
+            }
         }
 
         function renderModalDatabase() {
-            const search = document.getElementById('modalSearchInput').value.trim().toLowerCase();
-            const grid = document.getElementById('modalSuppliersGrid');
-
-            const filtered = rawSuppliers.filter(s => {
-                const sName = s.name ? String(s.name).toLowerCase() : '';
-                const sLoc = s.location ? String(s.location).toLowerCase() : '';
-                const sCat = s.category ? String(s.category) : '';
-
-                const matchesCat = (selectedModalCategory === 'ALL') || (sCat === selectedModalCategory);
-                const matchesSearch = !search || sName.includes(search) || sLoc.includes(search) || sCat.toLowerCase().includes(search);
-                return matchesCat && matchesSearch;
-            });
-
-            grid.innerHTML = '';
-            if (filtered.length === 0) {
-                grid.innerHTML = `<div class="col-span-3 text-center py-12 text-slate-500 text-xs">Ничего не найдено в данной категории</div>`;
-                return;
-            }
-
-            filtered.forEach((s, idx) => {
-                grid.innerHTML += `
-                    <div class="bg-slate-950/80 p-4 rounded-2xl border border-purple-900/40 space-y-3 cursor-pointer hover:border-purple-500/50 transition" onclick="closeDatabaseModal(); openModal(${s.id || idx})">
-                        <div class="flex justify-between items-start">
-                            <h4 class="font-bold text-sm text-white">${s.name}</h4>
-                            <span class="text-[9px] bg-purple-950 text-purple-300 border border-purple-800 px-2 py-0.5 rounded-full">${s.category || 'Общая'}</span>
-                        </div>
-                        <p class="text-[11px] text-slate-400">📍 ${s.location}</p>
-                        <div class="flex justify-between text-[11px] text-slate-300 pt-2 border-t border-slate-900">
-                            <span>MOQ: <strong>${s.moq}</strong></span>
-                            <span class="text-amber-400 font-bold">⭐ ${s.rating}</span>
-                        </div>
-                    </div>
-                `;
-            });
+            const query = document.getElementById('modalSearchInput').value;
+            renderSupplierList(document.getElementById('modalSuppliersGrid'), filterSuppliers(query, selectedModalCategory),
+                label('В каталоге пока нет совпадений.', 'No matching factories in the directory.'));
         }
 
-        function openModal(id) {
-            const supplier = rawSuppliers.find(s => s.id === id) || rawSuppliers[id] || rawSuppliers[0];
-            if (!supplier) return;
-
-            document.getElementById('modalTitle').innerText = supplier.name;
-            document.getElementById('modalLocation').innerText = '📍 ' + supplier.location;
-            document.getElementById('modalCategory').innerText = supplier.category;
-            document.getElementById('modalMoq').innerText = supplier.moq;
-            document.getElementById('modalVerdict').innerText = supplier.verdict || `Завод ${supplier.name} успешно прошел комплексный AI-аудит по коммерческим реестрам КНР. Уставный капитал верифицирован, экспортная лицензия активна (Class A).`;
+        function openModal(supplier) {
+            document.getElementById('modalTitle').textContent = supplier.name;
+            document.getElementById('modalLocation').textContent = supplier.location ?? '';
+            document.getElementById('modalCategory').textContent = displayCategory(supplier.category) ?? '';
+            document.getElementById('modalMoq').textContent = supplier.moq || '—';
             document.getElementById('modalActionBtn').onclick = () => {
-                window.location.href = `inspection_request.html?factory=${encodeURIComponent(supplier.name)}`;
+                window.location.href = inspectionUrl(supplier);
             };
-
             document.getElementById('factoryModal').classList.remove('hidden');
         }
-
         function closeModal() {
             document.getElementById('factoryModal').classList.add('hidden');
         }
