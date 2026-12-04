@@ -65,8 +65,11 @@
           text-transform: uppercase;
         }
     </style>
+    <style>
+        body[data-sourcejet-private]:not([data-sourcejet-authenticated]) > :not(script):not(#sourcejet-access) { display: none !important; }
+    </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-purple-500 selection:text-white">
+<body data-sourcejet-private class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-purple-500 selection:text-white">
 
     <!-- Header -->
     <header class="border-b border-purple-900/30 bg-slate-900/80 backdrop-blur-xl sticky top-0 z-50">
@@ -228,6 +231,7 @@
     </footer>
 
     <script src="sourcejet-read.js"></script>
+    <script src="sourcejet-auth.js"></script>
     <script>
         const SUPABASE_URL = 'https://ozpskokidbhqtoeykyzf.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_Zpkfm-iDWB7WuHrAp1jDtQ_1w_QU8s0';
@@ -270,6 +274,7 @@
 
         document.getElementById('inspectionForm').addEventListener('submit', async (e) => {
             e.preventDefault();
+            if (!window.sourceJetUser) return;
             const statusDiv = document.getElementById('formStatus');
             const btn = document.getElementById('submitBtn');
 
@@ -333,7 +338,8 @@
             }, 1500);
         });
 
-        window.onload = () => {
+        window.onload = async () => {
+            if (!await window.sourceJetRequireAccess(supabaseClient)) return;
             updateCities();
             switchLang(currentLang);
             
