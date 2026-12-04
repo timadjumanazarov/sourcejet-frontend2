@@ -4,29 +4,28 @@ import { createTelegramHandler } from '../../supabase/functions/telegram-notifie
 
 const notification = '00000000-0000-4000-8000-000000000010';
 const inspection = '00000000-0000-4000-8000-000000000011';
-const secret = 'fixture-with-no-access-32-characters';
+const dispatchToken = '00000000-0000-4000-8000-000000000012';
 const config = {
     SUPABASE_URL: 'https://fixture.invalid',
     SUPABASE_SERVICE_ROLE_KEY: 'fixture_only',
-    SOURCEJET_WEBHOOK_SECRET: secret,
     TELEGRAM_BOT_TOKEN: 'fixture_only',
     TELEGRAM_CHAT_ID: '-123'
 };
 
-function setup({ missing = false, duplicate = false, telegramStatus = 200, networkError = false } = {}) {
+function setup({ duplicate = false, telegramStatus = 200, networkError = false } = {}) {
     const calls = [];
-    const request = (header = secret, data = { notification_id: notification }) => new Request('https://fixture.invalid', {
+    const request = (header = dispatchToken, data = { notification_id: notification }) => new Request('https://fixture.invalid', {
         method: 'POST',
-        headers: { 'x-sourcejet-webhook-secret': header },
+        headers: { 'x-sourcejet-dispatch-token': header },
         body: JSON.stringify(data)
     });
     const handler = createTelegramHandler({
-        env: name => missing && name === 'SOURCEJET_WEBHOOK_SECRET' ? undefined : config[name],
+        env: name => config[name],
         fetcher: async (url, options) => {
             const body = JSON.parse(options.body);
             calls.push({ url, body });
             if (url.endsWith('sourcejet_claim_notification')) {
-                return Response.json(duplicate ? [] : [{ inspection_id: inspection, event: 'assigned' }]);
+                return Response.json(duplicate || body.dispatch_key !== dispatchToken ? [] : [{ inspection_id: inspection, event: 'assigned' }]);
             }
             if (url.endsWith('sourcejet_finish_notification')) return Response.json(true);
             if (networkError) throw new Error('Simulated response lost');
@@ -37,23 +36,24 @@ function setup({ missing = false, duplicate = false, telegramStatus = 200, netwo
     return { calls, request, handler };
 }
 
-test('rejects an invalid secret before doing any work', async () => {
+test('rejects a malformed dispatch token before doing any work', async () => {
     const { calls, request, handler } = setup();
-    assert.equal((await handler(request(secret.replace('fixture', 'invalid')))).status, 401);
+    assert.equal((await handler(request('not-a-dispatch-token'))).status, 401);
     assert.equal(calls.length, 0);
 });
 
-test('fails closed without a configured webhook secret', async () => {
-    const { calls, request, handler } = setup({ missing: true });
-    assert.equal((await handler(request())).status, 401);
-    assert.equal(calls.length, 0);
+test('does not send when the token is valid in form but fails the database claim', async () => {
+    const { calls, request, handler } = setup();
+    const response = await handler(request('00000000-0000-4000-8000-000000000013'));
+    assert.equal((await response.json()).result, 'already_handled');
+    assert.equal(calls.length, 1);
 });
 
 test('requires an identifier and ignores caller-provided recipient and message', async () => {
     const { calls, request, handler } = setup();
-    assert.equal((await handler(request(secret, { text: 'wrong' }))).status, 400);
+    assert.equal((await handler(request(dispatchToken, { text: 'wrong' }))).status, 400);
     assert.equal(calls.length, 0);
-    const response = await handler(request(secret, { notification_id: notification, chat_id: '999', text: 'wrong' }));
+    const response = await handler(request(dispatchToken, { notification_id: notification, chat_id: '999', text: 'wrong' }));
     assert.equal((await response.json()).result, 'sent');
     assert.deepEqual(calls[1].body, { chat_id: '-123', text: 'Inspector assigned\nSourceJet reference: ' + inspection });
     assert.equal(calls[2].body.result, 'sent');
