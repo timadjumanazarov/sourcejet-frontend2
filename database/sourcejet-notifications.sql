@@ -3,6 +3,7 @@ begin;
 create table public.sourcejet_notification_outbox (
     id uuid primary key default gen_random_uuid(),
     inspection_id uuid not null references public.inspections(id) on delete cascade,
+    dispatch_token uuid not null default gen_random_uuid(),
     event text not null check (event in ('created', 'assigned', 'completed', 'issues_found')),
     status text not null default 'queued' check (status in ('queued', 'processing', 'sent', 'failed', 'delivery_unknown')),
     attempts integer not null default 0,
@@ -42,17 +43,18 @@ revoke all on function public.sourcejet_queue_inspection_notice() from public, a
 create trigger sourcejet_inspection_notice after insert or update of status, inspector_user_id on public.inspections
     for each row execute function public.sourcejet_queue_inspection_notice();
 
-create function public.sourcejet_claim_notification(notification_id uuid)
+create function public.sourcejet_claim_notification(notification_id uuid, dispatch_key uuid)
 returns table(inspection_id uuid, event text)
 language sql security definer set search_path = ''
 as $$
     update public.sourcejet_notification_outbox as queue
     set status = 'processing', attempts = queue.attempts + 1, claimed_at = now()
-    where queue.id = notification_id and queue.status = 'queued' and queue.available_at <= now()
+    where queue.id = notification_id and queue.dispatch_token = dispatch_key
+        and queue.status = 'queued' and queue.available_at <= now()
     returning queue.inspection_id, queue.event
 $$;
-revoke all on function public.sourcejet_claim_notification(uuid) from public, anon, authenticated;
-grant execute on function public.sourcejet_claim_notification(uuid) to service_role;
+revoke all on function public.sourcejet_claim_notification(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.sourcejet_claim_notification(uuid, uuid) to service_role;
 
 create function public.sourcejet_finish_notification(notification_id uuid, result text, retry_seconds integer)
 returns boolean language plpgsql security definer set search_path = ''
