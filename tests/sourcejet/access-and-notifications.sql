@@ -11,7 +11,7 @@ as $$ select coalesce(nullif(current_setting('request.jwt.claims', true), '')::j
 grant usage on schema auth, storage to anon, authenticated, service_role;
 create table auth.users (id uuid primary key, email text, raw_app_meta_data jsonb, email_confirmed_at timestamptz);
 create table public.inspections (
- id uuid primary key default gen_random_uuid(), client_name text, factory_name text, product_name text, country text, city text,
+ id uuid primary key default gen_random_uuid(), client_name text, inspector_name text, factory_name text, product_name text, country text, city text,
  address_chinese text, inspection_type text not null, scheduled_date date, status text, escrow_status text, requirements jsonb
 );
 create table public.inspection_messages (
