@@ -216,15 +216,17 @@
         <p>© 2026 SourceJet AI. Inspector Dispatch & Field Ops.</p>
     </footer>
 
+    <script src="sourcejet-read.js"></script>
     <script>
         const SUPABASE_URL = 'https://ozpskokidbhqtoeykyzf.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_Zpkfm-iDWB7WuHrAp1jDtQ_1w_QU8s0';
-        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        const supabaseClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-        let currentLang = localStorage.getItem('sourcejet_lang') || 'ru';
+        let currentLang = localStorage.getItem('sourcejet_lang') || 'en';
 
         function switchLang(lang) {
             currentLang = lang;
+            document.documentElement.lang = lang;
             localStorage.setItem('sourcejet_lang', lang);
 
             document.getElementById('lang-ru').className = lang === 'ru' ? 'px-2.5 py-1 rounded-lg transition bg-purple-600 text-white font-bold cursor-pointer' : 'px-2.5 py-1 rounded-lg transition text-slate-400 hover:text-white cursor-pointer';
@@ -238,22 +240,25 @@
             loadOrders();
         }
 
+        let ordersRequest = 0;
+
         async function loadOrders() {
+            const request = ++ordersRequest;
             const container = document.getElementById('ordersList');
             container.innerHTML = `<div class="col-span-full text-center text-slate-500 py-10">${currentLang === 'ru' ? 'Загрузка всех заказов из базы...' : 'Loading all orders from database...'}</div>`;
 
             const selectedCity = document.getElementById('inspectorCity').value;
 
-            let query = supabaseClient.from('inspections').select('*').order('created_at', { ascending: false });
+            const { data, error } = await window.sourceJetRead(signal => {
+                let query = supabaseClient.from('inspections').select('*').order('created_at', { ascending: false });
             
-            if (selectedCity && selectedCity !== 'all') {
-                query = query.eq('city', selectedCity);
-            }
-
-            const { data, error } = await query;
+                if (selectedCity && selectedCity !== 'all') query = query.eq('city', selectedCity);
+                return query.abortSignal(signal);
+            }).catch(error => ({ error }));
+            if (request !== ordersRequest) return;
 
             if (error) {
-                container.innerHTML = `<div class="col-span-full text-center text-rose-400 py-10">Ошибка: ${error.message}</div>`;
+                container.innerHTML = `<div class="col-span-full text-center text-rose-400 py-10">${currentLang === 'ru' ? 'Не удалось загрузить заявки. Нажмите «Обновить».' : 'Could not load inspections. Select Refresh to try again.'}</div>`;
                 return;
             }
 
