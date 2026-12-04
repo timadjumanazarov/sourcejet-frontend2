@@ -28,8 +28,11 @@
         .sj-brand__name span { background: linear-gradient(135deg, #c084fc 0%, #818cf8 50%, #22d3ee 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
         .sj-brand__tagline { font-size: 7.5px; font-weight: 700; letter-spacing: 0.15em; color: #a855f7; text-transform: uppercase; }
     </style>
+    <style>
+        body[data-sourcejet-private]:not([data-sourcejet-authenticated]) > :not(script):not(#sourcejet-access) { display: none !important; }
+    </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-purple-500 selection:text-white">
+<body data-sourcejet-private class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-purple-500 selection:text-white">
 
     <!-- Header -->
     <header class="border-b border-purple-900/30 bg-slate-900/80 backdrop-blur-xl sticky top-0 z-50">
@@ -204,6 +207,7 @@
         <p>© 2026 SourceJet AI. Escrow Dispute & Verification System.</p>
     </footer>
 
+    <script src="sourcejet-auth.js"></script>
     <script>
         const SUPABASE_URL = 'https://ozpskokidbhqtoeykyzf.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_Zpkfm-iDWB7WuHrAp1jDtQ_1w_QU8s0';
@@ -295,15 +299,18 @@
             }
         }
 
+        let importerSubscription;
+
         function setupRealtime() {
-            supabaseClient
+            if (importerSubscription) return;
+            importerSubscription = supabaseClient
                 .channel(`importer-room-${currentInspectionId}`)
                 .on('postgres_changes', { event: '*', schema: 'public', table: 'inspections', filter: `id=eq.${currentInspectionId}` }, payload => {
-                    console.log('Inspection updated:', payload.new);
+
                     loadRoomData();
                 })
                 .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'inspection_messages', filter: `inspection_id=eq.${currentInspectionId}` }, payload => {
-                    console.log('New message:', payload.new);
+
                     loadMessagesAndMedia();
                 })
                 .subscribe();
@@ -331,31 +338,24 @@
             let mediaHtml = '';
             let mediaCount = 0;
 
-            data.forEach(msg => {
+            for (const msg of data) {
                 const isImporter = msg.sender_role === 'importer';
+                const mediaLink = await window.sourceJetMediaLink(supabaseClient, msg.media_path, currentInspectionId).catch(() => '');
                 chatHtml += `
                     <div class="p-2.5 rounded-xl ${isImporter ? 'bg-purple-950/60 border border-purple-900/40 ml-3' : 'bg-slate-900 border border-slate-800 mr-3'}">
                         <div class="flex justify-between text-[9px] text-slate-400 mb-0.5">
-                            <span class="font-bold text-purple-300">${msg.sender_name || 'Участник'}</span>
+                            <span class="font-bold text-purple-300">${window.sourceJetEscape(msg.sender_name || 'Participant')}</span>
                             <span>${new Date(msg.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
                         </div>
-                        <div class="text-slate-200">${msg.message}</div>
+                        <div class="text-slate-200">${window.sourceJetEscape(msg.message)}</div>
                     </div>
                 `;
-
-                // Извлечение картинок для галереи
-                if (msg.message && msg.message.includes('<img src="')) {
-                    const srcMatch = msg.message.match(/src="([^"]+)"/);
-                    if (srcMatch && srcMatch[1]) {
-                        mediaCount++;
-                        mediaHtml += `
-                            <a href="${srcMatch[1]}" target="_blank" class="block rounded-xl overflow-hidden border border-purple-900/40 bg-slate-950 hover:opacity-80 transition">
-                                <img src="${srcMatch[1]}" class="w-full h-24 object-cover">
-                            </a>
-                        `;
-                    }
+                if (mediaLink) {
+                    mediaCount++;
+                    mediaHtml += `<a href="${window.sourceJetEscape(mediaLink)}" target="_blank" rel="noopener noreferrer"
+                        class="block rounded-xl border border-purple-900/40 p-3 text-xs text-cyan-300 underline">${window.sourceJetEscape(msg.message || 'Attachment')}</a>`;
                 }
-            });
+            }
 
             chatContainer.innerHTML = chatHtml;
             chatContainer.scrollTop = chatContainer.scrollHeight;
@@ -372,7 +372,7 @@
             const text = input.value.trim();
             if (!text) return;
 
-            await supabaseClient
+            const { error } = await supabaseClient
                 .from('inspection_messages')
                 .insert([{
                     inspection_id: currentInspectionId,
@@ -381,6 +381,10 @@
                     message: text
                 }]);
 
+            if (error) {
+                alert(currentLang === 'ru' ? 'Не удалось отправить сообщение.' : 'Could not send the message.');
+                return;
+            }
             input.value = '';
         }
 
@@ -471,7 +475,8 @@
             }
         }
 
-        window.onload = () => {
+        window.onload = async () => {
+            if (!await window.sourceJetRequireAccess(supabaseClient)) return;
             switchLang(currentLang);
             loadRoomData();
         };
