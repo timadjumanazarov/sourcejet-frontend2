@@ -395,7 +395,7 @@
             directoryStatus = 'loading';
             directoryRequest = (async () => {
                 try {
-                    const { data, error } = await window.sourceJetRead(signal => supabaseClient.from('suppliers').select('*').abortSignal(signal));
+                    const { data, error } = await window.sourceJetRead(signal => supabaseClient.from('suppliers').select('id,name,location,category,moq,source,verified').abortSignal(signal));
                     if (error) throw error;
                     rawSuppliers = data.filter(supplier => !String(supplier.source ?? '').toLowerCase().startsWith('ai_llm'));
                     directoryStatus = 'ready';
