@@ -49,7 +49,7 @@ set role anon;
 select public.fixture_assert((select array_agg(name) from public.suppliers) = array['Approved'], 'guest catalog filtering');
 select public.fixture_assert(not has_column_privilege('public.suppliers','private_note','SELECT'), 'private supplier column');
 select public.fixture_assert(not has_table_privilege('public.inspections','SELECT'), 'guest cannot read inspections');
-select public.fixture_assert(not has_function_privilege('public.sourcejet_claim_notification(uuid)','EXECUTE'), 'guest cannot claim notifications');
+select public.fixture_assert(not has_function_privilege('public.sourcejet_claim_notification(uuid,uuid)','EXECUTE'), 'guest cannot claim notifications');
 reset role;
 
 set role authenticated;
@@ -66,7 +66,7 @@ insert into public.inspection_messages(inspection_id,sender_role,sender_name,mes
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
 select public.fixture_assert((select count(*) from public.inspections) = 0, 'other buyer cannot see order');
 select public.fixture_assert((select count(*) from public.inspection_messages) = 0, 'other buyer cannot see messages');
-select public.fixture_assert(not has_function_privilege('public.sourcejet_claim_notification(uuid)','EXECUTE'), 'user cannot claim notifications');
+select public.fixture_assert(not has_function_privilege('public.sourcejet_claim_notification(uuid,uuid)','EXECUTE'), 'user cannot claim notifications');
 
 select set_config('request.jwt.claims','{"app_metadata":{"sourcejet_role":"inspector"}}',false);
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',false);
@@ -95,11 +95,12 @@ select public.fixture_assert((select count(*) from storage.objects) = 0, 'guest 
 reset role;
 select public.fixture_assert((select array_agg(event order by event) from public.sourcejet_notification_outbox)
     = array['assigned','completed','created'], 'expected inspection notifications');
-select id as message_id from public.sourcejet_notification_outbox where event = 'assigned' \gset
+select id as message_id, dispatch_token as message_key from public.sourcejet_notification_outbox where event = 'assigned' \gset
 
 set role service_role;
-select public.fixture_assert((select count(*) from public.sourcejet_claim_notification(:'message_id')) = 1, 'first worker claims assignment');
-select public.fixture_assert((select count(*) from public.sourcejet_claim_notification(:'message_id')) = 0, 'duplicate worker cannot claim assignment');
+select public.fixture_assert((select count(*) from public.sourcejet_claim_notification(:'message_id', '00000000-0000-4000-8000-000000000099')) = 0, 'incorrect dispatch token cannot claim');
+select public.fixture_assert((select count(*) from public.sourcejet_claim_notification(:'message_id', :'message_key')) = 1, 'first worker claims assignment');
+select public.fixture_assert((select count(*) from public.sourcejet_claim_notification(:'message_id', :'message_key')) = 0, 'duplicate worker cannot claim assignment');
 select public.fixture_assert(public.sourcejet_finish_notification(:'message_id','sent',0), 'worker records delivery');
 reset role;
 select public.fixture_assert((select status from public.sourcejet_notification_outbox where id = :'message_id') = 'sent', 'delivery persisted');
