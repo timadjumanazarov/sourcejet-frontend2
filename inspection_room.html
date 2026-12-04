@@ -69,8 +69,11 @@
           text-transform: uppercase;
         }
     </style>
+    <style>
+        body[data-sourcejet-private]:not([data-sourcejet-authenticated]) > :not(script):not(#sourcejet-access) { display: none !important; }
+    </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-purple-500 selection:text-white">
+<body data-sourcejet-private class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-purple-500 selection:text-white">
 
     <!-- Header -->
     <header class="border-b border-purple-900/30 bg-slate-900/80 backdrop-blur-xl sticky top-0 z-50">
@@ -350,6 +353,7 @@
         <p>© 2026 SourceJet AI. Inspection Room Live Channel.</p>
     </footer>
 
+    <script src="sourcejet-auth.js"></script>
     <script>
         const SUPABASE_URL = 'https://ozpskokidbhqtoeykyzf.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_Zpkfm-iDWB7WuHrAp1jDtQ_1w_QU8s0';
@@ -357,7 +361,6 @@
 
         const urlParams = new URLSearchParams(window.location.search);
         const inspectionId = urlParams.get('id');
-        const accessToken = urlParams.get('token');
 
         let currentLang = localStorage.getItem('sourcejet_lang') || 'en';
 
@@ -379,7 +382,8 @@
             });
         }
 
-        document.addEventListener('DOMContentLoaded', () => {
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!await window.sourceJetRequireAccess(supabaseClient, { staff: true })) return;
             switchLang(currentLang);
             if (!inspectionId) {
                 showAccessDenied(currentLang === 'ru' ? 'Ошибка: ID инспекции не найден в ссылке!' : 'Error: Inspection ID not found in URL!');
@@ -397,11 +401,6 @@
 
             if (error || !data) {
                 showAccessDenied(currentLang === 'ru' ? 'Инспекция не найдена или была удалена.' : 'Inspection not found or deleted.');
-                return;
-            }
-
-            if (data.access_token && accessToken && data.access_token !== accessToken) {
-                showAccessDenied(currentLang === 'ru' ? 'Ошибка безопасности: Недействительный токен доступа к комнате!' : 'Security error: Invalid room access token!');
                 return;
             }
 
@@ -450,8 +449,11 @@
             badge.innerText = (data.status || 'new').toUpperCase();
         }
 
+        let inspectionSubscription;
+
         function setupRealtimeSubscription() {
-            supabaseClient
+            if (inspectionSubscription) return;
+            inspectionSubscription = supabaseClient
                 .channel(`inspection-${inspectionId}`)
                 .on(
                     'postgres_changes',
@@ -462,7 +464,7 @@
                         filter: `inspection_id=eq.${inspectionId}`
                     },
                     (payload) => {
-                        console.log('Новое сообщение через WebSocket:', payload.new);
+
                         loadMessages();
                     }
                 )
@@ -475,7 +477,7 @@
                         filter: `id=eq.${inspectionId}`
                     },
                     (payload) => {
-                        console.log('Статус инспекции обновлен через WebSocket:', payload.new);
+
                         validateAndLoadInspection();
                     }
                 )
@@ -579,18 +581,22 @@
             }
 
             let html = '';
-            data.forEach(msg => {
+            for (const msg of data) {
+                const mediaLink = await window.sourceJetMediaLink(supabaseClient, msg.media_path, inspectionId).catch(() => '');
+                const mediaHtml = mediaLink
+                    ? `<a class="mt-2 block text-cyan-300 underline" target="_blank" rel="noopener noreferrer" href="${window.sourceJetEscape(mediaLink)}">${currentLang === 'ru' ? 'Открыть вложение' : 'Open attachment'}</a>`
+                    : '';
                 const isInspector = msg.sender_role === 'inspector';
                 html += `
                     <div class="p-3 rounded-2xl ${isInspector ? 'bg-purple-950/60 border border-purple-900/40 ml-4' : 'bg-slate-900 border border-slate-800 mr-4'}">
                         <div class="flex justify-between text-[10px] text-slate-400 mb-1">
-                            <span class="font-bold text-purple-300">${msg.sender_name || (currentLang === 'ru' ? 'Участник' : 'Participant')}</span>
+                            <span class="font-bold text-purple-300">${window.sourceJetEscape(msg.sender_name || (currentLang === 'ru' ? 'Участник' : 'Participant'))}</span>
                             <span>${new Date(msg.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
                         </div>
-                        <div class="text-slate-200">${msg.message}</div>
+                        <div class="text-slate-200">${window.sourceJetEscape(msg.message)}${mediaHtml}</div>
                     </div>
                 `;
-            });
+            }
             chatContainer.innerHTML = html;
             chatContainer.scrollTop = chatContainer.scrollHeight;
         }
@@ -680,9 +686,8 @@
                         file = await compressImage(file);
                     }
 
-                    const fileExt = file.name.split('.').pop();
-                    const fileName = `${inspectionId}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${fileExt}`;
-                    const filePath = `uploads/${fileName}`;
+                    const fileExt = file.name.split('.').pop()?.replace(/[^a-z0-9]/gi, '') || 'bin';
+                    const filePath = `${inspectionId}/${crypto.randomUUID()}.${fileExt}`;
 
                     statusDiv.innerText = currentLang === 'ru' ? `Загрузка в облако (${i + 1}/${fileInput.files.length})...` : `Uploading to cloud (${i + 1}/${fileInput.files.length})...`;
 
@@ -694,19 +699,14 @@
                         throw new Error('Storage error: ' + uploadError.message);
                     }
 
-                    const { data: publicURLData } = supabaseClient.storage
-                        .from('inspection-media')
-                        .getPublicUrl(filePath);
-
-                    const fileUrl = publicURLData.publicUrl;
-
                     const { error: msgError } = await supabaseClient
                         .from('inspection_messages')
                         .insert([{
                             inspection_id: inspectionId,
                             sender_role: 'inspector',
                             sender_name: currentLang === 'ru' ? 'Инспектор (Фото-отчет)' : 'Inspector (Photo Report)',
-                            message: `📸 [${currentLang === 'ru' ? 'Фото-отчет с фабрики' : 'Factory Photo Report'}]: <a href="${fileUrl}" target="_blank" class="text-cyan-400 underline font-bold">${file.name}</a><br><img src="${fileUrl}" class="mt-2 rounded-xl max-h-48 object-cover border border-purple-900/40">`
+                            message: file.name,
+                            media_path: filePath
                         }]);
 
                     if (msgError) {
@@ -773,7 +773,7 @@
                     .from('inspection_messages')
                     .select('*')
                     .eq('inspection_id', inspectionId)
-                    .ilike('message', '%[Фото-отчет с фабрики%');
+                    .not('media_path', 'is', null);
 
                 doc.setFillColor(15, 23, 42);
                 doc.rect(0, 0, 210, 44, 'F');
