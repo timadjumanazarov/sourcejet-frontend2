@@ -42,3 +42,10 @@ jobs:
           docker cp database "$DB_CONTAINER:/database"
           docker cp tests "$DB_CONTAINER:/tests"
           docker exec "$DB_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d sourcejet_fixture -f /tests/sourcejet/access-and-notifications.sql
+          docker exec "$DB_CONTAINER" psql -X -At -U postgres -d sourcejet_fixture -c "select row_to_json(inspection) from public.inspections as inspection where status = 'completed'" > "${RUNNER_TEMP}/sourcejet-order.json"
+      - name: Export PDF from the completed fixture order
+        env:
+          SOURCEJET_FIXTURE: ${{ runner.temp }}/sourcejet-order.json
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund jspdf@2.5.1
+          node --test tests/sourcejet/inspection-pdf.test.mjs
